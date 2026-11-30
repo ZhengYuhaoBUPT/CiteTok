@@ -1,361 +1,262 @@
-(() => {
-  "use strict";
+import { ARTICLES } from './articles.js';
+import { drawCovers } from './artwork.js';
+import { openComposer } from './deepseek.js';
+import { prepareOffline } from './offline.js';
 
-  const papers = globalThis.CITETOK_PAPERS;
-  const i18n = globalThis.CiteTokI18n;
-  const languageKey = "citetok.language.v1";
-  const isLanguage = value => value === "zh" || value === "en";
-  function rememberLanguage(value) {
-    try { localStorage.setItem(languageKey, value); } catch { /* The URL still preserves the choice. */ }
+const copy = {
+  zh: {
+    shelf:'论文书架', liked:'已点赞', saved:'收藏夹', add:'添加论文', feature:'本期精读', more:'更多文章', read:'阅读导读',
+    min:'分钟阅读', library:'我的书架', all:'全部文章', lang:'English', changeLang:'Switch to English', next:'下一篇', back:'返回书架',
+    like:'点赞', unlike:'已点赞', save:'收藏', unsave:'已收藏', newText:'我的文章', local:'本机文章', generated:'DeepSeek 导读',
+    writeFromSource:'用这段原文生成导读', viewExcerpt:'展开已保存的原文', source:'阅读原论文', original:'原文', localSource:'保存的来源', emptySaved:'还没有收藏。阅读时点书签，下次就能从这里找到它。',
+    emptyLiked:'还没有点赞。读到喜欢的文章，点一下心形就能留在这里。', browse:'去书架看看',
+    cachePrepare:'正在准备离线书架', cacheReady:'可离线阅读', cacheError:'离线缓存尚未就绪', install:'安装到手机',
+    installTitle:'把书架放到手机桌面', iphone:'iPhone 或 iPad', iphoneHelp:'用 Safari 打开本站，点「分享」→「添加到主屏幕」。',
+    android:'Android', androidHelp:'用 Chrome 打开本站，点菜单中的「安装应用」或「添加到主屏幕」。',
+    offlineHelp:'第一次联网打开后，等页脚显示「可离线阅读」，再断网。生成新导读时需要联网。', installNow:'安装 CiteTok', close:'关闭',
+    noStorage:'设备未能保存这次更改。请检查浏览器的存储权限和剩余空间。', missing:'找不到这篇文章', missingDetail:'它可能保存在另一台设备，或已经从本机清除。',
+    localUnavailable:'本机文章库无法打开，请检查浏览器的存储权限。', contents:'本文目录', pastEnd:'下一篇文章', about:'关于这篇论文',
+    remove:'从本机移除', confirmRemove:'移除这篇文章及它的本地收藏记录？', stay:'保留', removed:'已从本机移除', nav:'书架导航', count:n => n+' 篇', infoTitle:'CiteTok · 论文书架'
+  },
+  en: {
+    shelf:'Reading shelf', liked:'Liked', saved:'Bookmarks', add:'Add a paper', feature:'Featured read', more:'More to read', read:'Read article',
+    min:'min read', library:'My library', all:'All articles', lang:'中文', changeLang:'切换为中文', next:'Next read', back:'Back to shelf',
+    like:'Like', unlike:'Liked', save:'Bookmark', unsave:'Bookmarked', newText:'My articles', local:'On this device', generated:'DeepSeek reading guide',
+    writeFromSource:'Generate a guide from this excerpt', viewExcerpt:'View saved excerpt', source:'Read the paper', original:'Original paper', localSource:'Saved source', emptySaved:'Tap the bookmark on any article to keep it here for later.',
+    emptyLiked:'Tap the heart on an article you enjoy to find it here again.', browse:'Browse the shelf',
+    cachePrepare:'Preparing offline library', cacheReady:'Available offline', cacheError:'Offline library not ready', install:'Install on phone',
+    installTitle:'Keep CiteTok on your home screen', iphone:'iPhone or iPad', iphoneHelp:'Open this site in Safari, tap Share, then Add to Home Screen.',
+    android:'Android', androidHelp:'Open this site in Chrome. Choose Install app or Add to home screen from the menu.',
+    offlineHelp:'On your first visit, stay online until the footer says “Available offline”. Generating a new guide requires internet.',
+    installNow:'Install CiteTok', close:'Close', noStorage:'Your change could not be saved. Check browser storage permissions and available space.',
+    missing:'Article not found', missingDetail:'This article may be on another device, or its local copy may have been cleared.',
+    localUnavailable:'Your local article library could not be opened. Check browser storage permissions.', contents:'In this article', pastEnd:'Read next', about:'Source paper',
+    remove:'Remove from device', confirmRemove:'Remove this article and its library marks from this device?', stay:'Keep article', removed:'Article removed',
+    nav:'Library navigation', count:n=>n+(n===1?' article':' articles'), infoTitle:'CiteTok · Reading shelf'
   }
-  function initialLanguage() {
-    const linked = new URL(location.href).searchParams.get("lang");
-    if (isLanguage(linked)) {
-      rememberLanguage(linked);
-      return linked;
-    }
-    try {
-      const saved = localStorage.getItem(languageKey);
-      if (isLanguage(saved)) return saved;
-    } catch { /* A language can still be chosen without persistent storage. */ }
-    for (const locale of navigator.languages || [navigator.language]) {
-      const code = locale.toLowerCase().split("-")[0];
-      if (isLanguage(code)) return code;
-    }
-    return "zh";
-  }
-  function edition(language) {
-    return new Map(papers.map(paper => {
-      if (language === "en" && paper.en) {
-        const cues = paper.cues.map((cue, i) => ({ ...cue, ...paper.en.cues[i] }));
-        return [paper.id, { ...paper, ...paper.en, cues, film: `media/${paper.id}-en.mp4` }];
-      }
-      return [paper.id, { ...paper, film: `media/${paper.id}.mp4` }];
-    }));
-  }
-  let language = initialLanguage();
-  let byId = edition(language);
-  const t = key => i18n.strings[language][key];
-  const feed = document.querySelector("#feed");
-  const library = document.querySelector("#library");
-  const indexList = document.querySelector("#index-list");
-  const details = document.querySelector("#details");
-  const dialog = document.querySelector("#paper-dialog");
-  const toast = document.querySelector("#toast");
-  const storageKey = "citetok.library.v1";
-  const icons = {
-    like: '<path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0L12 6l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.3a5.5 5.5 0 0 0 0-7.8Z"/>',
-    save: '<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z"/>',
-    details: '<path d="M3 5.5c3.2-1.2 6-1 9 .8 3-1.8 5.8-2 9-.8v13c-3.2-1.2-6-1-9 .8-3-1.8-5.8-2-9-.8z"/><path d="M12 6.3v13"/>',
-    play: '<path d="m7 3.8 13.5 8.2L7 20.2z" fill="currentColor" stroke="none"/>',
-    pause: '<path d="M7.5 5v14m9-14v14" stroke-width="4"/>',
-    sound: '<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
-    muted: '<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="m16 9 5 6m0-6-5 6"/>',
-    arrow: '<path d="m9 5 7 7-7 7"/>',
-    external: '<path d="M14 4h6v6m0-6L10 14"/><path d="M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/>'
-  };
-  const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>';
-  const escape = str => String(str).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
-  const pad = n => String(n).padStart(2, "0");
-  const time = n => Math.floor(n / 60) + ":" + pad(Math.floor(n % 60));
+};
 
-  function loadState() {
-    try {
-      const data = JSON.parse(localStorage.getItem(storageKey) || "{}");
-      const list = key => Array.isArray(data[key]) ? data[key].filter(id => byId.has(id)) : [];
-      return { liked: list("liked"), saved: list("saved"), last: data.last, muted: data.muted === true };
-    } catch {
-      return { liked: [], saved: [], last: null, muted: false };
-    }
-  }
-  let state = loadState();
-  let view = "feed";
-  let current = byId.has(location.hash.slice(1)) ? location.hash.slice(1) : (byId.has(state.last) ? state.last : papers[0].id);
-  let continuePlaying = false;
-  let toastTimer;
-  const pendingSeeks = new Map();
-
-  function notify(message) {
-    clearTimeout(toastTimer);
-    toast.textContent = message;
-    toast.classList.add("show", "is-visible");
-    toastTimer = setTimeout(() => {
-      toast.classList.remove("show", "is-visible");
-      toast.textContent = "";
-    }, 2100);
-  }
-  function persist() {
-    try { localStorage.setItem(storageKey, JSON.stringify(state)); }
-    catch { notify(t("storageError")); }
-  }
-  function sideButton(action) {
-    const pressed = action === "details" ? "" : ' aria-pressed="false"';
-    return '<button type="button" data-action="' + action + '"' + pressed + '>' + icon(action) + '<span></span></button>';
-  }
-  function reel(p, i) {
-    return `<article class="reel" data-id="${p.id}" aria-label="${escape(p.short)}">
-      <video class="film" playsinline preload="metadata" poster="media/${p.id}.jpg"></video>
-      <div class="shade" aria-hidden="true"></div>
-      <div class="reel-top"><span class="reel-topic"></span><span class="reel-num">${pad(i + 1)} / ${pad(papers.length)}</span></div>
-      <div class="reel-actions">${["like","save","details"].map(sideButton).join("")}</div>
-      <div class="reel-bottom">
-        <div class="reel-kicker">${escape(p.short)}</div><h2 class="reel-title"></h2>
-        <div class="cue-label"></div><p class="caption"></p>
-        <div class="film-controls"><button type="button" data-action="play">${icon("play")}</button>
-        <input type="range" class="progress" min="0" max="100" step="0.1" value="0" disabled>
-        <span class="clock">0:00</span><button type="button" data-action="mute">${icon("sound")}</button></div>
-      </div></article>`;
-  }
-  function notes(p) {
-    return `<span class="details-topic">${escape(p.topic)}</span><h2>${escape(p.short)}</h2>
-      <p class="byline">${escape(p.authors)} · ${escape(p.date)}</p>
-      <h3>${t("overview")}</h3><p>${escape(p.summary)}</p><h3>${t("question")}</h3><p>${escape(p.takeaway)}</p>
-      <a class="source" href="${escape(p.source)}" target="_blank" rel="noopener noreferrer" aria-label="${t("readPaper")} · ${escape(p.title)} (${t("newWindow")})">${t("readPaper")} ${icon("external")}</a>`;
-  }
-  feed.innerHTML = papers.map(reel).join("");
-  const articles = new Map([...feed.querySelectorAll(".reel")].map(el => [el.dataset.id, el]));
-  const player = id => articles.get(id).querySelector("video");
-  function renderEdition() {
-    i18n.applyStatic(language);
-    indexList.innerHTML = Array.from(byId.values(), (p,i) => `<button type="button" class="index-item" data-id="${p.id}"><span class="index-num">${pad(i+1)}</span><span class="index-copy"><span class="index-title">${escape(p.short)}</span><span class="index-topic">${escape(p.topic)}</span></span></button>`).join("");
-    for (const [id, el] of articles) {
-      const p = byId.get(id), video = player(id);
-      el.querySelector(".reel-topic").textContent = p.topic;
-      el.querySelector(".reel-title").textContent = p.headline;
-      el.querySelector(".progress").setAttribute("aria-label", t("progress"));
-      const button = el.querySelector('[data-action="details"]');
-      button.setAttribute("aria-label", t("details"));
-      button.querySelector("span").textContent = t("details");
-      video.setAttribute("aria-label", p.short + " · " + t("talk"));
-      if (video.getAttribute("src") !== p.film) {
-        const position = pendingSeeks.get(id) ?? video.currentTime;
-        if (position > 0) pendingSeeks.set(id, position);
-        video.src = p.film;
-        video.load();
-      }
-      updateReel(id);
-    }
-    details.innerHTML = notes(byId.get(current));
-    if (dialog.open) document.querySelector("#dialog-body").innerHTML = notes(byId.get(current));
-    drawLibrary();
-    updateButtons();
-  }
-  function switchLanguage(next) {
-    const shouldPlay = continuePlaying && view === "feed" && !dialog.open && !document.hidden;
-    language = next;
-    byId = edition(language);
-    const url = new URL(location.href);
-    url.searchParams.set("lang", language);
-    history.replaceState(null, "", url);
-    rememberLanguage(language);
-    clearTimeout(toastTimer);
-    toast.textContent = "";
-    toast.classList.remove("show", "is-visible");
-    renderEdition();
-    if (shouldPlay) play(current);
-  }
-
-  function updateReel(id) {
-    const el = articles.get(id), p = byId.get(id), video = player(id);
-    const elapsed = pendingSeeks.get(id) ?? video.currentTime;
-    const cue = p.cues.reduce((latest,c) => c.start <= elapsed ? c : latest, p.cues[0]);
-    el.querySelector(".cue-label").textContent = cue.label;
-    el.querySelector(".caption").textContent = cue.text;
-    const duration = video.duration;
-    const known = Number.isFinite(duration) && duration > 0;
-    const range = el.querySelector(".progress");
-    range.disabled = !known;
-    range.max = known ? duration : 100;
-    range.value = elapsed;
-    range.setAttribute("aria-valuetext", time(elapsed) + (known ? " / " + time(duration) : ""));
-    range.style.setProperty("--progress", (known ? elapsed / duration * 100 : 0) + "%");
-    el.querySelector(".clock").textContent = known ? time(elapsed) + " / " + time(duration) : time(elapsed);
-    const playButton = el.querySelector('[data-action="play"]');
-    const playLabel = t(video.ended ? "replay" : video.paused ? "play" : "pause");
-    if (playButton.getAttribute("aria-label") !== playLabel) {
-      playButton.setAttribute("aria-label", playLabel);
-      playButton.innerHTML = icon(video.paused || video.ended ? "play" : "pause");
-    }
-    el.classList.toggle("is-playing", !video.paused && !video.ended);
-  }
-  function updateButtons() {
-    for (const [id,el] of articles) {
-      for (const [action, key] of [["like","liked"],["save","saved"]]) {
-        const on = state[key].includes(id);
-        const b = el.querySelector('[data-action="' + action + '"]');
-        b.classList.toggle("is-active", on);
-        b.setAttribute("aria-pressed", String(on));
-        b.setAttribute("aria-label", t(on ? (action === "like" ? "unlike" : "unsave") : action));
-        b.querySelector("span").textContent = t(on ? key : action);
-      }
-      const b = el.querySelector('[data-action="mute"]');
-      b.setAttribute("aria-label", t(state.muted ? "unmute" : "mute"));
-      b.innerHTML = icon(state.muted ? "muted" : "sound");
-      player(id).muted = state.muted;
-    }
-    for (const item of indexList.querySelectorAll("[data-id]")) {
-      const active = item.dataset.id === current;
-      item.classList.toggle("is-active",active);
-      if (active) item.setAttribute("aria-current","true"); else item.removeAttribute("aria-current");
-    }
-    const pos = papers.findIndex(p => p.id === current);
-    document.querySelector("#position").textContent = pad(pos + 1) + " / " + pad(papers.length);
-    for (const b of document.querySelectorAll("[data-nav]")) {
-      b.disabled = view !== "feed" || (b.dataset.nav === "prev" ? pos === 0 : pos === papers.length - 1);
-    }
-  }
-  function drawLibrary() {
-    if (view === "feed") return;
-    const ids = state[view];
-    library.innerHTML = ids.length ? ids.map(id => {
-      const p = byId.get(id);
-      return `<button type="button" class="library-card" data-id="${id}"><img src="media/${id}.jpg" loading="lazy" alt=""><span class="card-info"><small>${escape(p.topic)}</small><strong>${escape(p.headline)}</strong><span>${escape(p.short)}</span></span>${icon("arrow")}</button>`;
-    }).join("") : `<div class="empty">${icon(view === "liked" ? "like" : "save")}<h2>${t(view === "liked" ? "emptyLiked" : "emptySaved")}</h2><p>${t(view === "liked" ? "hintLiked" : "hintSaved")}</p><button type="button" data-view="feed">${t("discover")}</button></div>`;
-  }
-  function play(id) {
-    const v = player(id);
-    if (v.ended) v.currentTime = 0;
-    v.play().catch(err => {
-      if (id !== current || err.name === "AbortError") return;
-      continuePlaying = false;
-      notify(t(err.name === "NotAllowedError" ? "tapPlay" : "mediaError"));
-    });
-  }
-  function setCurrent(id, scroll, auto = continuePlaying) {
-    if (!byId.has(id)) return;
-    if (current !== id) player(current).pause();
-    current = id;
-    state.last = id;
-    persist();
-    if (scroll && !feed.hidden) {
-      const offset = articles.get(id).getBoundingClientRect().top - feed.getBoundingClientRect().top;
-      feed.scrollTop += offset;
-    }
-    if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
-    details.innerHTML = notes(byId.get(id));
-    updateButtons();
-    if (auto && document.visibilityState === "visible" && !dialog.open) play(id);
-  }
-  function changeView(next, target = current, auto = false) {
-    view = next;
-    document.body.dataset.view = view;
-    feed.hidden = next !== "feed";
-    library.hidden = next === "feed";
-    for (const b of document.querySelectorAll("#tabs [data-view]")) {
-      const active = b.dataset.view === next;
-      b.classList.toggle("is-active",active);
-      b.setAttribute("aria-pressed",String(active));
-      if (active) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
-    }
-    if (view === "feed") {
-      setCurrent(target,true,auto);
-    } else {
-      continuePlaying = false;
-      player(current).pause();
-      drawLibrary();
-      updateButtons();
-    }
-  }
-  function move(delta) {
-    const i = papers.findIndex(p => p.id === current) + delta;
-    if (view === "feed" && papers[i]) setCurrent(papers[i].id,true);
-  }
-  function togglePlayback() {
-    const v = player(current);
-    if (v.paused || v.ended) { continuePlaying = true; play(current); }
-    else { continuePlaying = false; v.pause(); }
-  }
-  document.addEventListener("click", event => {
-    const b = event.target.closest("button");
-    if (!b) {
-      if (event.target.matches(".film, .shade") && view === "feed") togglePlayback();
-      return;
-    }
-    if (b.hasAttribute("data-close")) { dialog.close(); return; }
-    if (b.id === "language-switch") { switchLanguage(language === "zh" ? "en" : "zh"); return; }
-    if (b.dataset.view) { changeView(b.dataset.view); return; }
-    if (b.dataset.nav) { move(b.dataset.nav === "next" ? 1 : -1); return; }
-    if (b.dataset.id && byId.has(b.dataset.id)) {
-      changeView("feed", b.dataset.id, continuePlaying);
-      return;
-    }
-    const el = b.closest(".reel");
-    if (!el) return;
-    const id = el.dataset.id, action = b.dataset.action;
-    if (id !== current) setCurrent(id,false,false);
-    if (action === "play") { togglePlayback(); return; }
-    if (action === "mute") {
-      state.muted = !state.muted;
-      persist(); updateButtons();
-      return;
-    }
-    if (action === "details") {
-      continuePlaying = false;
-      player(id).pause();
-      document.querySelector("#dialog-body").innerHTML = notes(byId.get(id));
-      dialog.showModal();
-      return;
-    }
-    if (action === "like" || action === "save") {
-      const key = action === "like" ? "liked" : "saved";
-      const added = !state[key].includes(id);
-      state[key] = added ? [id,...state[key]] : state[key].filter(value => value !== id);
-      notify(t(action === "like" ? (added ? "addedLike" : "removedLike") : (added ? "addedSave" : "removedSave")));
-      persist(); updateButtons();
-    }
+const paths = {
+  liked:'<path d="M20.7 4.8c-2.3-2.2-5.8-1.8-7.7.6l-1 1.2-1-1.2C9.1 3 5.6 2.6 3.3 4.8c-2.4 2.3-2.2 6 .1 8.4L12 21l8.6-7.8c2.3-2.4 2.5-6.1.1-8.4Z"/>',
+  saved:'<path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/>',
+  add:'<path d="M12 5v14M5 12h14"/>', lang:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 1.8"/>',
+  download:'<path d="M12 3v12m-4-4 4 4 4-4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+  book:'<path d="M4 4.5c3.1-1.1 5.7-.6 8 1.2 2.3-1.8 4.9-2.3 8-1.2v13c-2.7-.8-5.6-.5-8 1.3-2.4-1.8-5.3-2.1-8-1.3zM12 6v12"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>', check:'<path d="m4 12 5 5L20 6"/>'
+};
+const icon = name => '<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>';
+const $ = sel => document.querySelector(sel);
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const languageKey = 'citetok.language.v1';
+const marksKey = 'citetok.library.v1';
+function readPref(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function writePref(key, value) { try { localStorage.setItem(key,value); return true; } catch { return false; } }
+function readMarks() {
+  try {
+    const m = JSON.parse(readPref(marksKey)) || {};
+    return {liked:Array.isArray(m.liked)?m.liked:[],saved:Array.isArray(m.saved)?m.saved:[]};
+  } catch { return {liked:[],saved:[]}; }
+}
+const validLang = s => s === 'zh' || s === 'en';
+const linkedLang = new URL(location.href).searchParams.get('lang');
+if(validLang(linkedLang)) writePref(languageKey,linkedLang);
+let lang = [linkedLang, readPref(languageKey), ...(navigator.languages || [navigator.language]).map(s=>s.split('-')[0])].find(validLang) || 'zh';
+const t = key => copy[lang][key];
+const builtIn = new Map(ARTICLES.map(p=>[p.id,p]));
+const userArticles = new Map();
+let cacheState = 'cachePrepare', installEvent, timer, lastShelf = 'shelf', previousRoute = '', marks = readMarks();
+const main = $('#main');
+const libraryDB = new Promise((resolve,reject) => {
+  const req = indexedDB.open('citetok.articles.v1',1);
+  req.onupgradeneeded = () => req.result.createObjectStore('articles',{keyPath:'id'});
+  req.onsuccess = () => { req.result.onversionchange=()=>req.result.close(); resolve(req.result); };
+  req.onerror = () => reject(req.error);
+});
+async function storeOp(mode, run) {
+  const db = await libraryDB;
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction('articles',mode);
+    const req = run(tx.objectStore('articles'));
+    tx.oncomplete = () => resolve(req.result);
+    tx.onabort = () => reject(tx.error || new Error('Storage aborted'));
+    tx.onerror = () => reject(tx.error);
   });
-  dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
-  for (const [id,el] of articles) {
-    const v = player(id);
-    v.addEventListener("loadedmetadata", () => {
-      if (!pendingSeeks.has(id)) return;
-      const position = pendingSeeks.get(id);
-      pendingSeeks.delete(id);
-      v.currentTime = Math.min(position, v.duration);
-    });
-    for (const type of ["timeupdate","loadedmetadata","play","pause","ended","durationchange","seeked"]) {
-      v.addEventListener(type, () => updateReel(id));
-    }
-    v.addEventListener("ended", () => {
-      if (id !== current || !continuePlaying || view !== "feed" || dialog.open || document.hidden) return;
-      if (id === papers[papers.length - 1].id) continuePlaying = false;
-      else move(1);
-    });
-    el.querySelector(".progress").addEventListener("input", event => {
-      if (Number.isFinite(v.duration)) v.currentTime = Number(event.target.value);
-      updateReel(id);
-    });
+}
+function toast(message) {
+  clearTimeout(timer); const el=$('#message'); el.textContent=message; el.classList.add('visible');
+  timer=setTimeout(()=>{el.classList.remove('visible');el.textContent='';},3100);
+}
+function route() {
+  const h=location.hash.slice(1);
+  if(builtIn.has(h)) return {page:'read',id:h};
+  if(h.startsWith('/read/')) return {page:'read',id:h.slice(6)};
+  const tab=h.slice(1);
+  return {page:['liked','saved'].includes(tab)?tab:'shelf'};
+}
+function safeUrl(url) {
+  try {const v=new URL(url); return ['https:','http:'].includes(v.protocol)?v.href:null;}catch{return null;}
+}
+function article(id) {
+  const paper=builtIn.get(id);
+  if(paper) return {...paper,...paper[lang],locale:lang};
+  const p=userArticles.get(id);
+  if(!p) return null;
+  return {id:p.id, kind:'local', year:new Date(p.createdAt).getFullYear(), paperTitle:p.sourceTitle, source:p.sourceUrl,
+    title:p.title, subtitle:p.dek || '', authors:'', topic:p.origin==='manual'?t('local'):t('generated'), locale:p.lang,
+    sections:p.sections.map(s=>({heading:s.heading,paragraphs:s.body.split(/\n\s*\n/)}))};
+}
+function minutes(p) {
+  const text=p.sections.flatMap(s=>[s.heading,...s.paragraphs]).join(' ');
+  return Math.max(1,Math.ceil(p.locale==='zh'?Array.from(text).length/430:text.trim().split(/\s+/).length/215));
+}
+const shortName = p => ({infra:'InfraMind',kimi:'Kimi K2.5',avalon:'Avalon-M1',mcpp:'On Time, Within Budget'})[p.kind] || (p.locale==='zh'?'中文':'English');
+const cover = p => '<canvas data-art="'+esc(p.kind)+'" aria-hidden="true"></canvas>';
+const readPath = id => '#/read/'+encodeURIComponent(id);
+const tabPath = tab => tab==='shelf'?'#/':'#/'+tab;
+function metadata(p) {
+  return '<span class="meta"><span>'+esc(p.topic)+'</span><i></i><span>'+icon('clock')+minutes(p)+' '+t('min')+'</span></span>';
+}
+function markButton(id, mark, label=false) {
+  const on=marks[mark].includes(id), txt = mark==='liked'?(on?t('unlike'):t('like')):(on?t('unsave'):t('save'));
+  return '<button type="button" class="'+(label?'label-mark':'icon-button')+'" data-mark="'+mark+'" data-id="'+esc(id)+'" aria-pressed="'+on+'" aria-label="'+esc(txt)+'" title="'+esc(txt)+'">'+icon(mark)+(label?'<span>'+esc(txt)+'</span>':'')+'</button>';
+}
+function card(p) {
+  return '<article class="card"><a class="thumb" href="'+readPath(p.id)+'" aria-label="'+esc(p.title)+'">'+cover(p)+'</a><div class="card-note"><span class="small-name">'+esc(shortName(p))+'</span>'+markButton(p.id,'saved')+'</div><h3 lang="'+esc(p.locale)+'"><a href="'+readPath(p.id)+'">'+esc(p.title)+'</a></h3>'+metadata(p)+'</article>';
+}
+function featured(p) {
+  return '<article class="featured"><div class="featured-text"><p class="kicker"><span class="blue-rule"></span>'+t('feature')+' <span class="kicker-div">/</span> '+esc(shortName(p))+'</p><h2><a href="'+readPath(p.id)+'">'+esc(p.title)+'</a></h2><p class="dek">'+esc(p.subtitle)+'</p>'+metadata(p)+'<div class="featured-cta"><a class="primary read" href="'+readPath(p.id)+'">'+icon('book')+t('read')+'</a>'+markButton(p.id,'saved')+'</div></div><a class="hero-art" href="'+readPath(p.id)+'" aria-label="'+esc(p.title)+'">'+cover(p)+'</a></article>';
+}
+function header() {
+  const r=route(); const tab=r.page==='read'?lastShelf:r.page;
+  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+  document.body.dataset.lang=lang;
+  $('#nav').setAttribute('aria-label',t('nav'));
+  $('#nav').innerHTML=['shelf','liked','saved'].map(v=>'<a href="'+tabPath(v)+'"'+(v===tab?' aria-current="page"':'')+'>'+t(v)+'</a>').join('');
+  $('#language-switch').innerHTML=icon('lang')+'<span>'+t('lang')+'</span>'; $('#language-switch').setAttribute('aria-label',t('changeLang'));
+  $('#add').innerHTML=icon('add')+'<span>'+t('add')+'</span>';
+  $('#install').innerHTML=icon('download')+t('install');
+  $('#local-state').textContent=t(cacheState); $('#local-state').dataset.ready=String(cacheState==='cacheReady');
+  $('#install-panel .close').innerHTML=icon('close'); $('#install-panel .close').setAttribute('aria-label',t('close'));
+}
+function allIds() { return [...userArticles.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(p=>p.id).concat([...builtIn.keys()]); }
+function shelf(tab) {
+  const ids=tab==='shelf'?allIds():marks[tab].slice().reverse().filter(id=>article(id));
+  const remaining=ids.filter(id=>id!==ARTICLES[0].id);
+  const heading='<div class="section-head"><h1>'+t(tab)+'</h1><span>'+copy[lang].count(ids.length)+'</span></div>';
+  const grid=list=>'<div class="cards">'+list.map(id=>card(article(id))).join('')+'</div>';
+  if(tab==='shelf') return '<div class="shelf">'+heading+featured(article(ARTICLES[0].id))+'<section class="more"><h2>'+t('more')+'</h2>'+grid(remaining)+'</section></div>';
+  return '<div class="shelf collection">'+heading+(ids.length?grid(ids):'<div class="empty">'+icon(tab)+'<p>'+t(tab==='liked'?'emptyLiked':'emptySaved')+'</p><a href="#/" class="text-link">'+t('browse')+'</a></div>')+'</div>';
+}
+function reader(id) {
+  const p=article(id);
+  if(!p) return '<section class="empty"><h1>'+t('missing')+'</h1><p>'+t('missingDetail')+'</p><a class="text-link" href="#/">'+t('back')+'</a></section>';
+  const link=safeUrl(p.source), ids=allIds(), next=article(ids[(ids.indexOf(id)+1)%ids.length]);
+  const sections=p.sections.map((s,i)=>'<section id="section-'+i+'"><h2>'+esc(s.heading)+'</h2>'+s.paragraphs.map(txt=>'<p>'+esc(txt)+'</p>').join('')+'</section>').join('');
+  const contents=p.sections.map((s,i)=>'<button data-section="'+i+'">'+esc(s.heading)+'</button>').join('');
+  const stored = userArticles.get(id);
+  const sourceActions = [
+    link ? `<a class="text-link" target="_blank" rel="noopener noreferrer" href="${esc(link)}">${t('source')}</a>` : '',
+    stored?.origin === 'manual' ? `<button class="text-link" type="button" data-compose-from>${t('writeFromSource')}</button>` : '',
+  ].join(' ');
+  const excerpt = stored?.sourceExcerpt
+    ? `<details class="source-excerpt"><summary>${t('viewExcerpt')}</summary><p>${esc(stored.sourceExcerpt)}</p></details>` : '';
+  return `<article class="reader">
+    <a class="crumb" href="${tabPath(lastShelf)}">${t('back')}</a>
+    <div class="reader-top">
+      <div class="reader-intro">
+        <span class="kicker"><span class="blue-rule"></span>${esc(shortName(p))}</span>
+        <h1 lang="${p.locale}">${esc(p.title)}</h1><p class="dek" lang="${p.locale}">${esc(p.subtitle)}</p>${metadata(p)}
+      </div>
+      <div class="reader-art">${cover(p)}</div>
+    </div>
+    <div class="reader-bar">
+      <span>${esc(p.authors || t('local'))} · ${esc(p.year)}</span>
+      <div>${markButton(id,'liked',true)}${markButton(id,'saved',true)}</div>
+    </div>
+    <div class="prose-layout">
+      <aside class="toc"><strong>${t('contents')}</strong>${contents}</aside>
+      <div class="prose" lang="${p.locale}">${sections}
+        <div class="source"><span class="small-name">${p.kind==='local'?t('localSource'):t('original')}</span>
+          <p>${esc(p.paperTitle)}</p><div class="source-actions">${sourceActions}</div>${excerpt}
+        </div>
+      </div>
+    </div>
+    <div class="reader-end"><a href="${readPath(next.id)}"><span class="small-name">${t('pastEnd')}</span><strong>${esc(next.title)}</strong></a>
+      ${stored ? `<button class="delete-local" data-remove>${t('remove')}</button>` : ''}
+    </div>
+  </article>`;
+}
+function render({focus=false}={}) {
+  const r=route(); if(r.page!=='read') lastShelf=r.page;
+  header();
+  const p=r.page==='read'?article(r.id):null;
+  document.title=p?p.title+' · CiteTok':t('infoTitle');
+  main.innerHTML=r.page==='read'?reader(r.id):shelf(r.page);
+  drawCovers(main);
+  if(previousRoute!==location.hash) {
+    window.scrollTo(0,0);
+    if(focus) main.focus({preventScroll:true});
   }
-  let scrolling = false;
-  feed.addEventListener("scroll", () => {
-    if (scrolling || view !== "feed") return;
-    scrolling = true;
-    requestAnimationFrame(() => {
-      scrolling = false;
-      if (view !== "feed" || !feed.clientHeight) return;
-      const center = feed.getBoundingClientRect().top + feed.clientHeight / 2;
-      const item = [...articles.values()].find(el => {
-        const r = el.getBoundingClientRect(); return r.top <= center && r.bottom > center;
-      });
-      if (item && item.dataset.id !== current) setCurrent(item.dataset.id,false);
-    });
-  }, {passive:true});
-  document.addEventListener("keydown", event => {
-    if (view !== "feed" || dialog.open || event.target.closest("input,button,a") || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (["ArrowDown","ArrowUp"," "].includes(event.key)) {
-      event.preventDefault();
-      if (event.key === " ") togglePlayback(); else move(event.key === "ArrowDown" ? 1 : -1);
+  previousRoute=location.hash;
+}
+window.addEventListener('hashchange',()=>render({focus:true}));
+window.addEventListener('storage',e=>{if(e.key===marksKey || e.key===null){marks=readMarks();render();}});
+$('#language-switch').onclick=()=>{
+  lang=lang==='zh'?'en':'zh';writePref(languageKey,lang);
+  const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(null,'',url);render();
+};
+function compose(initialSource) {
+  openComposer({lang, initialSource, onSaved:async p=>{
+    await storeOp('readwrite',store=>store.add(p));
+    userArticles.set(p.id,p);
+    location.hash=readPath(p.id);
+  }});
+}
+$('#add').onclick=()=>compose();
+$('.skip').onclick=e=>{e.preventDefault(); main.focus();};
+main.onclick=async event=>{
+  const btn=event.target.closest('button'); if(!btn) return;
+  if(btn.dataset.mark) {
+    const {mark,id}=btn.dataset; const updated=readMarks();
+    updated[mark]=updated[mark].includes(id)?updated[mark].filter(v=>v!==id):[...updated[mark],id];
+    if(!writePref(marksKey,JSON.stringify(updated))){toast(t('noStorage'));return;}
+    marks=updated;
+    const r=route();
+    if(r.page==='saved'||r.page==='liked') render(); else {
+      const replacement=document.createElement('template');
+      replacement.innerHTML=markButton(id,mark,btn.classList.contains('label-mark'));
+      const fresh=replacement.content.firstElementChild;btn.replaceWith(fresh);fresh.focus({preventScroll:true});
     }
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { continuePlaying = false; player(current).pause(); }
-  });
-  window.addEventListener("hashchange", () => {
-    if (byId.has(location.hash.slice(1))) changeView("feed",location.hash.slice(1));
-  });
-  window.addEventListener("storage", event => {
-    if (event.key === storageKey || !event.key) { state = loadState(); updateButtons(); drawLibrary(); }
-  });
-  renderEdition();
-  changeView("feed",current);
-})();
+  } else if(btn.hasAttribute('data-compose-from')) {
+    const source = userArticles.get(route().id);
+    if (source?.origin === 'manual') {
+      compose({sourceTitle:source.sourceTitle,sourceUrl:source.sourceUrl,excerpt:source.sections[0].body});
+    }
+  } else if(btn.dataset.section!==undefined) {
+    document.getElementById('section-'+btn.dataset.section)?.scrollIntoView({block:'start'});
+  } else if(btn.hasAttribute('data-remove') && confirm(t('confirmRemove'))) {
+    const id=route().id; if(!userArticles.has(id))return;
+    try {await storeOp('readwrite',store=>store.delete(id));}catch{toast(t('noStorage'));return;}
+    userArticles.delete(id); marks=readMarks();
+    for(const k of ['liked','saved']) marks[k]=marks[k].filter(i=>i!==id);
+    writePref(marksKey,JSON.stringify(marks));location.hash=tabPath(lastShelf);toast(t('removed'));
+  }
+};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;});
+window.addEventListener('appinstalled',()=>{installEvent=null;$('#install-panel').close();});
+$('#install').onclick=()=>{
+  const d=$('#install-panel');d.querySelector('h2').textContent=t('installTitle');
+  d.setAttribute('aria-label',t('installTitle'));
+  d.querySelector('.install-copy').innerHTML='<h3>'+t('iphone')+'</h3><p>'+t('iphoneHelp')+'</p><h3>'+t('android')+'</h3><p>'+t('androidHelp')+'</p><p class="offline-tip">'+t('offlineHelp')+'</p>'+(installEvent?'<button class="primary" data-install-now>'+t('installNow')+'</button>':'');
+  d.showModal();
+};
+$('#install-panel').onclick=async e=>{
+  if(e.target.closest('.close') || e.target===$('#install-panel')) $('#install-panel').close();
+  if(e.target.closest('[data-install-now]') && installEvent) {
+    const prompt=installEvent; installEvent=null; $('#install-panel').close(); await prompt.prompt();
+  }
+};
+render();
+storeOp('readonly',s=>s.getAll()).then(rows=>{for(const p of rows)userArticles.set(p.id,p);render();}).catch(()=>toast(t('localUnavailable')));
+prepareOffline().then(ok=>{cacheState=ok?'cacheReady':'cacheError';header();}).catch(()=>{cacheState='cacheError';header();});

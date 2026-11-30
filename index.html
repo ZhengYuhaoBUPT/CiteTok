@@ -3,77 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101314" media="(max-width: 699px)">
-  <meta name="theme-color" content="#f5f4ee">
-  <meta name="description" content="在 CiteTok 滑着看、听中英文论文短讲，收藏想深入阅读的论文。">
-  <title>CiteTok · 论文短讲</title>
+  <meta name="theme-color" content="#f8f8f4">
+  <meta name="description" content="CiteTok 双语论文书架。安装到手机，离线阅读，用自己的 DeepSeek 生成导读。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.deepseek.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
+  <title>CiteTok · 论文书架</title>
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./i18n.js"></script>
-  <script defer src="./data.js"></script>
-  <script defer src="./app.js"></script>
+  <link rel="apple-touch-icon" href="./icons/apple-180.png">
+  <link rel="stylesheet" href="./reader.css">
+  <script type="module" src="./app.js"></script>
 </head>
-<body data-view="feed">
-  <a class="skip-link" href="#main" data-i18n="skip">跳至内容</a>
-  <header class="masthead">
-    <div class="mast-inner">
-      <div class="identity">
-        <img src="./icon.svg" class="brand-icon" width="34" height="34" alt="">
-        <h1 class="brand">CiteTok</h1>
-        <span class="brand-caption" data-i18n="tagline">论文短讲</span>
-      </div>
-      <nav id="tabs" class="tabs" aria-label="内容分类" data-i18n-aria="sections">
-        <button type="button" data-view="feed" data-i18n="feedTab">发现</button>
-        <button type="button" data-view="liked" data-i18n="likedTab">点赞</button>
-        <button type="button" data-view="saved" data-i18n="savedTab">收藏</button>
-      </nav>
-      <div class="mast-tools">
-        <button type="button" id="language-switch" aria-label="English · 切换为英语" data-i18n-aria="switchLanguage">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
-          <span lang="en" data-i18n="otherLanguage">English</span>
-        </button>
-        <div class="page-controls" role="group" aria-label="短讲切换" data-i18n-aria="reelNavigation">
-          <output id="position" aria-label="当前短讲序号" data-i18n-aria="position"></output>
-          <button type="button" data-nav="prev" aria-label="上一条" title="上一条" data-i18n-aria="prev" data-i18n-title="prev">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
-          </button>
-          <button type="button" data-nav="next" aria-label="下一条" title="下一条" data-i18n-aria="next" data-i18n-title="next">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-  <main id="main" tabindex="-1">
-    <div class="workspace">
-      <aside class="playlist desktop-panel" aria-labelledby="playlist-heading">
-        <h2 class="panel-label" id="playlist-heading">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h16M3 12h11M3 18h7m6-7 5 3.5-5 3.5z"/></svg>
-          <span data-i18n="playlist">播放列表</span>
-        </h2>
-        <div id="index-list"></div>
-      </aside>
-      <section id="feed" aria-label="论文短讲，向上滑动切换" data-i18n-aria="feedLabel" tabindex="0"></section>
-      <aside class="paper-aside desktop-panel" aria-labelledby="notes-heading">
-        <h2 class="panel-label" id="notes-heading">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zm3 0v16m3-11h5m-5 4h4"/></svg>
-          <span data-i18n="notes">论文笔记</span>
-        </h2>
-        <div id="details"></div>
-      </aside>
-    </div>
-    <section id="library" aria-label="我的论文" data-i18n-aria="library" hidden></section>
-  </main>
-  <dialog id="paper-dialog" aria-label="论文笔记" data-i18n-aria="notes">
-    <div class="dialog-bar">
-      <strong data-i18n="notes">论文笔记</strong>
-      <button type="button" data-close aria-label="关闭论文笔记" data-i18n-aria="closeNotes">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-      </button>
-    </div>
-    <div id="dialog-body"></div>
-  </dialog>
-  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-  <noscript><span lang="zh-CN">请启用 JavaScript 以播放短讲和保存论文。</span> <span lang="en">Enable JavaScript to play reels and save papers.</span></noscript>
+<body>
+  <a class="skip" href="#main">Skip / 跳至正文</a>
+  <header class="mast"><div class="mast-in">
+    <a class="wordmark" href="#/" aria-label="CiteTok"><img src="./icon.svg" alt="" width="34" height="34">CiteTok</a>
+    <nav id="nav"></nav>
+    <div class="tools"><button id="language-switch" type="button"></button><button id="add" class="primary" type="button"></button></div>
+  </div></header>
+  <main id="main" tabindex="-1"></main>
+  <footer class="foot"><span id="local-state" role="status"></span><button id="install" type="button"></button></footer>
+  <dialog id="install-panel"><div class="install-inner"><button class="icon-button close" type="button"></button><h2></h2><div class="install-copy"></div></div></dialog>
+  <div id="message" role="status"></div>
+  <noscript>请开启 JavaScript 以打开本地书架。 Enable JavaScript to open your library.</noscript>
 </body>
 </html>

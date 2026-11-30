@@ -2,35 +2,36 @@
 
 [简体中文](./README.md) · [English](./README.en.md)
 
-在手机上刷论文。每条短讲用一段旁白和一幅动态图，讲清一篇论文里的一个决定。上下滑动换篇，点心形点赞，点书签收藏。点「详情」可以读摘要、带着一个问题打开原论文。
+用手机读论文导读。打开一篇文章，按自己的节奏读问题、方法和实验，感兴趣就点赞或收藏。首批收录 InfraMind、Kimi K2.5、Avalon-M1 和 *On Time, Within Budget*，每篇都可切换中英文并查看原论文。
 
-**[打开中文版](https://zhengyuhaobupt.github.io/CiteTok/?lang=zh)** · [Open in English](https://zhengyuhaobupt.github.io/CiteTok/?lang=en)
+**[打开中文阅读器](https://zhengyuhaobupt.github.io/CiteTok/?lang=zh)** · [Open in English](https://zhengyuhaobupt.github.io/CiteTok/?lang=en)
 
-第一辑围绕多智能体如何分工，收录 InfraMind、Kimi K2.5、Avalon-M1 和 On Time, Within Budget。每条约 17–22 秒。点播放后会自动接着播下一条，暂停、拖动进度和静音均可在播放器底部操作。电脑也可以用上下方向键换篇、空格播放或暂停。
+## 安装到手机
 
-页首可以切换中文和 English。界面、旁白、字幕和阅读笔记会一起切换，当前短讲会从原来的位置继续。第一次从网站首页打开时，页面会参考浏览器的语言；上方的两个链接可以直接打开指定语言。
+- **iPhone** 用 Safari 打开阅读器，点“分享” → “添加到主屏幕”。若看到“作为网页 App 打开”，将它开启，再点“添加”。[Apple 操作说明](https://support.apple.com/guide/iphone/iphea86e5236/ios)
+- **Android** 用 Chrome 打开阅读器，从菜单的“安装应用”或“添加到主屏幕”完成安装。[Chrome 操作说明](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=zh-Hans)
 
-语言偏好、点赞、收藏和上次看的论文保存在当前浏览器里。两种语言共用一份收藏。清除浏览器中的网站数据会清除这些记录。
+装好后，**在有网时从主屏幕图标打开一次**，等页面显示可离线阅读。之后即使打开飞行模式并重新启动，仍然可以读内置与已生成的文章、点赞和收藏。原论文链接需要网络。
 
-## 本地运行
+## 用自己的 DeepSeek 生成导读
 
-在仓库目录用支持 HTTP Range 的静态服务器预览，这样切换配音时播放器能直接读取对应位置。例如使用 Ruby 和 WEBrick：
+在应用里新建文章，填入自己的 DeepSeek API Key、论文标题，粘贴摘要或想读的原文片段，然后选好语言并生成。导读以选定语言保存在手机上。出门前可先生成几篇，路上离线读。想直接读原文时，可选保存原文，离线也能操作，不需要密钥。恢复联网后，从该文章底部点“用这段原文生成导读”，即可沿用之前的节选。
+
+生成时由手机直接请求 DeepSeek 官方 API。请求会带上密钥和你提交的论文文本，按你的 DeepSeek 账户计费。选填的原文链接只存在本机。默认情况下，密钥只在当前页面的内存中；勾选记住后才会以明文存入浏览器，可随时点忘记密钥清除。文章、点赞和收藏保存在当前浏览器或已安装应用的网站数据中；清除网站数据会将它们移除。CiteTok 没有账户或同步服务。请在自己管理或信任的站点使用密钥，同一来源（协议、域名、端口）的页面共享浏览器站点存储。
+
+## 部署自己的副本
+
+仓库是一个静态网站。下载或 fork 后，可将仓库根目录的静态文件部署到自己的 HTTPS 站点。若用 GitHub Pages，打开仓库 **Settings → Pages → Deploy from a branch**，选择 **main** 和 **/(root)**。部署完成后，用手机打开自己的网址，按上方步骤安装。整个过程不用安装后端或填写服务器密钥。[GitHub Pages 设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+若希望从 **Android 手机本机** 提供应用，可在 Termux 运行：
 
 ```sh
-ruby -run -e httpd -- --bind-address=127.0.0.1 --port=8000 .
+pkg install git python
+git clone https://github.com/ZhengYuhaoBUPT/CiteTok.git
+cd CiteTok
+python -m http.server 8000 --bind 127.0.0.1
 ```
 
-浏览器打开 [本地预览](http://localhost:8000)。GitHub Pages 从 `main` 分支的根目录发布。
+在同一部手机的 Chrome 打开 <http://localhost:8000/> 并安装。电脑预览时也可以在仓库目录运行最后一条命令。手机访问另一台设备时请使用 HTTPS；Service Worker 的 HTTP 例外仅限本机回环地址。
 
-## 添加论文短讲
-
-1. 在 `data.js` 添加论文、作者、原文链接、阅读问题和字幕。中文写在顶层字段，英文写在 `en` 对象。两种语言的字幕一一对应，按顺序共用中文 `cues` 中的 `start` 时间（从视频开头算起的秒数）。
-2. 在 `media/` 放入竖屏 H.264/AAC 视频和 JPG 封面。例如 `infra.mp4` 内含中文旁白，`infra-en.mp4` 内含英文旁白，两版使用同一时间线和同一张 `infra.jpg` 封面。
-3. 在手机竖屏试播两种语言，检查字幕和旁白，并在视频中途切换一次。
-
-## 素材
-
-短讲脚本、动态图和封面为本项目制作。论文详情链接指向作者或 arXiv 的版本。两种旁白均用 sherpa-onnx 在本地合成。
-
-- 中文使用 VITS AISHELL-3。[语音模型](https://huggingface.co/csukuangfj/vits-zh-aishell3) · [AISHELL-3 数据集](https://www.openslr.org/93/)
-- 英文使用 Bryce Beattie 发布的美式英语 LJSpeech High 声音。[模型与授权说明](https://brycebeattie.com/files/tts/) · [LJ Speech 数据集](https://keithito.com/LJ-Speech-Dataset/)
+内置文章位于 `articles.js`。修改应用资源时，请同步更新 `sw.js` 的 `RELEASE`，新增离线资源时也要加入 `SHELL`。新版下载完成后，关闭该应用的所有窗口并重新打开，即可切换到新版本。

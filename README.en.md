@@ -2,35 +2,38 @@
 
 [简体中文](./README.md) · [English](./README.en.md)
 
-Watch a research paper on the way to class. Each short reel uses narration and an animated diagram to explain one decision in a paper. Swipe up for the next paper, tap the heart to like it, or bookmark it for later. Open the notes for a summary, a reading question and a link to the original paper.
+Read research papers on your commute. Each article walks through a paper's question, method and evidence. Like a paper or bookmark it for later. The first four articles cover InfraMind, Kimi K2.5, Avalon-M1 and *On Time, Within Budget*, with English and Chinese editions and links to the original papers.
 
-**[Open CiteTok in English](https://zhengyuhaobupt.github.io/CiteTok/?lang=en)** · [打开中文版](https://zhengyuhaobupt.github.io/CiteTok/?lang=zh)
+**[Open the English reader](https://zhengyuhaobupt.github.io/CiteTok/?lang=en)** · [打开中文版](https://zhengyuhaobupt.github.io/CiteTok/?lang=zh)
 
-The first four reels explore how AI agents divide work. They cover InfraMind, Kimi K2.5, Avalon-M1 and *On Time, Within Budget*. Each runs for about 17–22 seconds. Tap play to watch them in sequence. Pause, mute or scrub with the controls beneath the captions. On a keyboard, use the up and down arrows to switch papers and the space bar to pause or play.
+## Install on your phone
 
-Use the language switch at the top to change the interface, narration, captions and notes. The reel keeps its place when you switch. On your first visit to the homepage, CiteTok checks your browser language. The links above open a specific language directly.
+- **iPhone.** Open the reader in Safari. Choose **Share → Add to Home Screen**. Enable **Open as Web App** if offered and tap **Add**. [Apple instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios)
+- **Android.** Open the reader in Chrome and install from the browser menu. Depending on the version, look for **Install app**, **Install and create shortcut**, or **Add to Home screen**. [Chrome instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en)
 
-Your browser remembers your language, likes, bookmarks and last paper. Both language editions share the same library on that browser. Clearing the site's data removes these records.
+After installation, **open the home screen icon once while online** and wait for the reader to report that offline reading is ready. You can then reopen it in airplane mode, read built-in and previously generated articles, and use likes and bookmarks. Opening an original paper requires a connection.
 
-## Run locally
+## Generate a reading guide with DeepSeek
 
-Use a static server with HTTP Range support so the player can seek to the same point in either soundtrack. With Ruby and WEBrick installed, run this command from the repository directory.
+Create an article in the app, enter your own DeepSeek API key and the paper title, paste the abstract or a passage, then choose a language and generate the guide. The guide is saved on your phone in the selected language. Prepare several before your commute to read them offline. You can also save the pasted source as an article, even offline and without a key.
+
+Your phone sends your API key and submitted paper text directly to the official DeepSeek API when you generate a guide. Usage is billed to your DeepSeek account. The optional source URL stays on your phone. The key stays in memory for the current page by default. Choosing to remember it saves it in plain text in browser storage; use the forget-key control to clear it. Articles, likes and bookmarks stay in the site data of the current browser or installed app. Clearing that data removes them. CiteTok has no accounts or sync service. Use a deployment you control or trust. Pages with the same origin (scheme, hostname and port) share browser storage.
+
+From a saved excerpt, choose **Generate a guide from this excerpt** to reuse the text when you are back online.
+
+## Host your own copy
+
+Download or fork the repository and serve its static files on your own HTTPS site. For GitHub Pages, choose **Settings → Pages → Deploy from a branch**, then **main** and **/(root)**. Open your deployment URL on your phone and follow the installation steps above. You can deploy the app without a backend, a build step or a server-side API key. [GitHub Pages settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+To serve the app **on an Android phone itself**, run these commands in Termux:
 
 ```sh
-ruby -run -e httpd -- --bind-address=127.0.0.1 --port=8000 .
+pkg install git python
+git clone https://github.com/ZhengYuhaoBUPT/CiteTok.git
+cd CiteTok
+python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the [local English preview](http://localhost:8000/?lang=en). GitHub Pages serves the live site from the root of the `main` branch.
+Visit <http://localhost:8000/> in Chrome on the same phone and install it. For desktop preview, the final command also works from the repository directory. Use HTTPS when accessing another device's server. Browsers allow service workers over plain HTTP only on loopback addresses such as localhost.
 
-## Add a reel
-
-1. Add the paper, authors, source link, reading question and captions to `data.js`. Put Chinese text in the top-level fields and English text in the `en` object. Keep the cue arrays in the same order. Both use the `start` times in the Chinese cues, in seconds from the beginning of the video.
-2. Add the vertical H.264/AAC videos and one JPG cover to `media/`. For example, `infra.mp4` carries the Chinese narration and `infra-en.mp4` carries the English narration. Both use the same timeline and `infra.jpg` cover.
-3. Play both versions on a phone in portrait orientation. Check that the captions match the narration and switch languages midway through the reel.
-
-## Media credits
-
-The scripts, animations and covers were created for CiteTok. Each paper's notes link to the original from its authors or arXiv. Both narrations are synthesized locally with sherpa-onnx.
-
-- The Chinese narration uses VITS AISHELL-3. [Voice model](https://huggingface.co/csukuangfj/vits-zh-aishell3) · [AISHELL-3 dataset](https://www.openslr.org/93/)
-- The English narration uses Bryce Beattie's US English LJSpeech High voice. [Voice and license](https://brycebeattie.com/files/tts/) · [LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/)
+Edit `articles.js` to update the built-in articles. Bump `RELEASE` in `sw.js` when changing application resources and add new offline assets to `SHELL`. After an update downloads, close all reader windows and reopen to use the new version.
