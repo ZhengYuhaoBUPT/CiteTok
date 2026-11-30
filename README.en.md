@@ -25,6 +25,8 @@ After installation, **open the home screen icon once while online** and tap the 
 
 Create an article in the app, enter your own DeepSeek API key and the paper title, paste the abstract or a passage, then choose a language and generate the guide. The guide is saved on your phone in the selected language. Prepare several before your commute to read them offline. You can also save the pasted source as an article, even offline and without a key.
 
+Open **Read article → Ask about this paper** to ask a question or follow up. Each time you send, your browser sends the question, reading material available for that paper, and recent turns directly to DeepSeek using your API credit. For abstract-only entries the answer is based on the abstract. Chat does not fetch the linked PDF. This browser keeps the latest 20 exchanges per paper in each language for offline reading.
+
 Your phone sends your API key and submitted paper text directly to the official DeepSeek API when you generate a guide. Usage is billed to your DeepSeek account. The optional source URL stays on your phone. The key stays in memory for the current page by default. Choosing to remember it saves it in plain text in browser storage; use the forget-key control to clear it. Articles, likes and bookmarks stay in the site data of the current browser or installed app. Clearing that data removes them. CiteTok has no accounts or sync service. Use a deployment you control or trust. Pages with the same origin (scheme, hostname and port) share browser storage.
 
 From a saved excerpt, choose **Generate a guide from this excerpt** to reuse the text when you are back online.

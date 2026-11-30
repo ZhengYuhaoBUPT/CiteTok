@@ -3,12 +3,15 @@ import { ARTICLES } from '../content/index.js';
 import { drawCovers } from './artwork.js';
 import { openComposer, analyzeAbstract, hasReadingKey } from './deepseek.js';
 import { autoPreRead, openReadingSettings } from './reading-settings.js';
+import { openPaperChat, closePaperChat } from './paper-chat.js';
+import { clearPaperChat } from './paper-chat-service.js';
 import { savedGuides, guideKey, acquireGuide, finishGuide } from './guide-cache.js';
 import { createDiscovery } from './discovery.js';
 import { prepareOffline } from './offline.js';
 
 const copy = {
   zh: {
+    askPaper:'问这篇论文',
     preferences:'阅读偏好', abstract:'作者摘要', analyze:'用 DeepSeek 生成导读', generating:'正在生成导读…', basedOn:'根据作者摘要生成', elsewhere:'另一页面正在生成这篇导读。', guideReady:'导读已保存，可离线阅读。',
     shelf:'发现', liked:'喜欢', saved:'收藏', add:'添加论文', feature:'本期精读', more:'更多文章', read:'阅读导读',
     min:'分钟阅读', library:'我的书架', all:'全部文章', lang:'English', changeLang:'Switch to English', next:'下一篇', back:'返回文字流',
@@ -21,11 +24,12 @@ const copy = {
     offlineHelp:'第一次联网打开后，等菜单显示「可离线阅读」，再断网。生成新导读时需要联网。', installNow:'安装 CiteTok', close:'关闭',
     noStorage:'设备未能保存这次更改。请检查浏览器的存储权限和剩余空间。', missing:'找不到这篇文章', missingDetail:'它可能保存在另一台设备，或已经从本机清除。',
     localUnavailable:'本机文章库无法打开，请检查浏览器的存储权限。', contents:n=>'本文目录 · '+n+' 节', pastEnd:'下一篇文章', about:'关于这篇论文',
-    remove:'从本机移除', confirmRemove:'移除这篇文章及它的本地收藏记录？', stay:'保留', removed:'已从本机移除', nav:'论文导航', search:'搜索', placeholder:'搜索论文、作者或主题', menu:'CiteTok 菜单',
+    remove:'从本机移除', confirmRemove:'移除这篇文章及其本机问答、点赞和收藏记录？', stay:'保留', removed:'已从本机移除', nav:'论文导航', search:'搜索', placeholder:'搜索论文、作者或主题', menu:'CiteTok 菜单',
     prevPost:'上一篇论文', nextPost:'下一篇论文', noMatches:'没有找到相关论文', tryAnother:'换个关键词，或清空搜索看所有论文。', clear:'清空搜索',
     noLikes:'还没有喜欢的论文', noSaves:'还没有收藏的论文', count:n => n+' 篇', infoTitle:'CiteTok · 刷论文'
   },
   en: {
+    askPaper:'Ask about this paper',
     preferences:'Reading preferences', abstract:'Author abstract', analyze:'Generate a guide with DeepSeek', generating:'Preparing guide…', basedOn:'Guide based on the author abstract', elsewhere:'Another tab is generating this guide.', guideReady:'Guide saved for offline reading.',
     shelf:'Discover', liked:'Liked', saved:'Bookmarks', add:'Add a paper', feature:'Featured read', more:'More to read', read:'Read article',
     min:'min read', library:'My library', all:'All articles', lang:'中文', changeLang:'切换为中文', next:'Next read', back:'Back to feed',
@@ -39,7 +43,7 @@ const copy = {
     installNow:'Install CiteTok', close:'Close', noStorage:'Your change could not be saved. Check browser storage permissions and available space.',
     missing:'Article not found', missingDetail:'This article may be on another device, or its local copy may have been cleared.',
     localUnavailable:'Your local article library could not be opened. Check browser storage permissions.', contents:n=>'Contents · '+n+(n===1?' section':' sections'), pastEnd:'Read next', about:'Source paper',
-    remove:'Remove from device', confirmRemove:'Remove this article and its library marks from this device?', stay:'Keep article', removed:'Article removed',
+    remove:'Remove from device', confirmRemove:'Remove this article, its conversations, likes and bookmarks from this device?', stay:'Keep article', removed:'Article removed',
     nav:'Feed navigation', search:'Search', placeholder:'Search papers, authors or topics', menu:'CiteTok menu',
     prevPost:'Previous paper', nextPost:'Next paper', noMatches:'No matching papers', tryAnother:'Try another term or clear the search.', clear:'Clear search',
     noLikes:'No liked papers yet', noSaves:'No bookmarks yet', count:n=>n+(n===1?' article':' articles'), infoTitle:'CiteTok · Paper feed'
@@ -47,6 +51,7 @@ const copy = {
 };
 
 const paths = {
+  chat:'<path d="M20.5 11.5c0 4.4-3.8 7.6-8.5 7.6-1.3 0-2.6-.2-3.7-.7l-4.5 1.4 1.3-4a7.1 7.1 0 0 1-1.6-4.3C3.5 7.2 7.3 4 12 4s8.5 3.2 8.5 7.5Z"/><path d="M8.5 10h7M8.5 13h4"/>',
   shelf:'<path d="m13 2-8 12h6l-1 8 9-13h-6z"/>',
   up:'<path d="m5 14 7-7 7 7"/>', down:'<path d="m5 10 7 7 7-7"/>',
   liked:'<path d="M20.7 4.8c-2.3-2.2-5.8-1.8-7.7.6l-1 1.2-1-1.2C9.1 3 5.6 2.6 3.3 4.8c-2.4 2.3-2.2 6 .1 8.4L12 21l8.6-7.8c2.3-2.4 2.5-6.1.1-8.4Z"/>',
@@ -143,7 +148,8 @@ function article(id) {
   if(!p) return null;
   return {id:p.id, kind:'local', year:new Date(p.createdAt).getFullYear(), paperTitle:p.sourceTitle, source:p.sourceUrl,
     title:p.title, subtitle:p.dek || '', authors:'', topic:p.origin==='manual'?t('local'):t('generated'), locale:p.lang,
-    preview:p.preview, sections:p.sections.map(s=>({heading:s.heading,paragraphs:s.body.split(/\n\s*\n/),evidence:s.evidence}))};
+    origin:p.origin, sourceExcerpt:p.sourceExcerpt, preview:p.preview,
+    sections:p.sections.map(s=>({heading:s.heading,paragraphs:s.body.split(/\n\s*\n/),evidence:s.evidence}))};
 }
 function minutes(p) {
   const text=p.sections.flatMap(s=>[s.heading,...s.paragraphs]).join(' ');
@@ -364,6 +370,7 @@ function reader(id) {
     ? `<details class="source-excerpt"><summary>${t('viewExcerpt')}</summary><p>${esc(stored.sourceExcerpt)}</p></details>` : '';
   return `<article class="reader">
     <div class="reader-tools"><a class="crumb" href="${tabPath(lastShelf)}">${t('back')}</a>
+      <button class="reader-ask" type="button" data-open-paper-chat aria-haspopup="dialog">${icon('chat')} ${t('askPaper')}</button>
       <button class="reader-lang" type="button" aria-label="${t('changeLang')}">${icon('lang')} ${t('lang')}</button></div>
     <div class="reader-top">
       <div class="reader-intro">
@@ -416,7 +423,10 @@ function render({focus=false,initialId}={}) {
   }
   previousRoute=location.hash;
 }
-window.addEventListener('hashchange',()=>render({focus:true}));
+window.addEventListener('hashchange',()=>{
+  closePaperChat();
+  render({focus:true});
+});
 window.addEventListener('storage',e=>{
   if (e.key==='citetok.guide-update.v1' && e.newValue) {
     savedGuides().then(rows=>{
@@ -432,6 +442,7 @@ window.addEventListener('storage',e=>{
   else render();
 });
 function switchLanguage() {
+  closePaperChat();
   lang=lang==='zh'?'en':'zh'; writePref(languageKey,lang);
   const url=new URL(location.href); url.searchParams.set('lang',lang); history.replaceState(null,'',url);
   render();
@@ -507,6 +518,16 @@ main.onclick=async event=>{
     }
   } else if(btn.classList.contains('reader-lang')) {
     switchLanguage();
+  } else if(btn.hasAttribute('data-open-paper-chat')) {
+    const {id} = route();
+    const paper = article(id), language = lang;
+    if (paper) openPaperChat({
+      paper, lang:language,
+      onSettings:onReturn=>openReadingSettings(language, undefined, {
+        forChat:true,
+        onClose:()=>{ if (route().id===id && lang===language) onReturn(); }
+      })
+    });
   } else if(btn.hasAttribute('data-analyze') && route().page==='read') {
     void generateGuide(route().id);
   } else if(btn.hasAttribute('data-compose-from')) {
@@ -520,6 +541,7 @@ main.onclick=async event=>{
   } else if(btn.hasAttribute('data-remove') && confirm(t('confirmRemove'))) {
     const id=route().id; if(!userArticles.has(id))return;
     try {await storeOp('readwrite',store=>store.delete(id));}catch{toast(t('noStorage'));return;}
+    for (const language of ['zh','en']) clearPaperChat(id,language);
     userArticles.delete(id); marks=readMarks();
     for(const k of ['liked','saved']) marks[k]=marks[k].filter(i=>i!==id);
     writePref(marksKey,JSON.stringify(marks));location.hash=tabPath(lastShelf);toast(t('removed'));

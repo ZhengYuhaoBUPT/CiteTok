@@ -1,0 +1,74 @@
+#paper-chat {
+  position: fixed;
+  inset: auto max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) auto;
+  margin: 0;
+  padding: 0;
+  width: min(480px, calc(100vw - 48px));
+  max-width: 100%;
+  height: min(620px, 74vh);
+  max-height: calc(var(--pc-view-height, 100dvh) - 40px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 18px 52px rgb(20 31 43 / 19%);
+  overflow: hidden;
+}
+#paper-chat[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto }
+#paper-chat::backdrop { background: rgb(22 30 38 / 30%) }
+:root:has(#paper-chat[open]) { overflow: hidden }
+.pc-head { display: flex; align-items: start; justify-content: space-between; gap: 14px; padding: 20px 20px 15px; border-bottom: 1px solid var(--line) }
+.pc-head > div { min-width: 0 }
+.pc-head h2 { font: 650 24px/1.2 var(--serif); letter-spacing: -.035em; margin: 0 }
+.pc-head h2:focus { outline: none }
+.pc-head p { margin: 5px 0 0; font-size: 13px; line-height: 1.4; color: var(--sub); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere }
+.pc-head button { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin: -6px -6px 0 0; color: var(--sub); border-radius: 50% }
+.pc-head button:hover { background: var(--paper) }
+.pc-head svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round }
+.pc-conversation { overflow: auto; overscroll-behavior: contain; padding: 18px 20px; scrollbar-width: thin }
+.pc-conversation:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px }
+.pc-starters { display: grid; justify-items: start; gap: 8px }
+.pc-starters[hidden] { display: none }
+.pc-starters button { max-width: 100%; text-align: start; color: var(--ink); padding: 9px 13px; font-size: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper) }
+.pc-starters button:hover { color: var(--blue); border-color: #96a7df }
+.pc-turns { display: grid; gap: 19px }
+.pc-by { display: block; color: var(--sub); margin-bottom: 3px; font-size: 12px; font-weight: 650 }
+.pc-turns p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.64; font-size: 15px }
+[data-chat-role="user"] { max-width: 91%; justify-self: end }
+[data-chat-role="user"] .pc-by { text-align: end }
+[data-chat-role="user"] p { border-radius: 13px 4px 13px 13px; padding: 7px 12px; background: #edf1ff }
+[data-chat-role="assistant"] .pc-by { color: var(--blue) }
+.pc-form { padding: 12px 16px 14px; border-top: 1px solid var(--line); background: var(--paper) }
+[data-chat-status] { margin: 0 0 8px; font-size: 13px; color: var(--sub) }
+[data-chat-status]:empty { margin: 0 }
+[data-chat-status][data-error="true"] { color: #912e2b }
+.pc-compose { display: flex; align-items: flex-end; gap: 8px; border: 1px solid #b4bdb7; border-radius: 12px; padding: 7px; background: #fff }
+.pc-compose:focus-within { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue) }
+.pc-compose textarea { flex: 1; min-width: 0; padding: 4px 6px; border: 0; outline: none; resize: none; color: var(--ink); background: transparent; font-size: 16px; line-height: 1.4 }
+.pc-compose textarea:focus-visible { outline: none }
+.pc-compose button { min-height: 40px; padding: 5px 12px; border-radius: 8px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 650 }
+.pc-compose button:disabled { color: #68736e; background: #e6e9e5 }
+.pc-meta { display: flex; align-items: start; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--sub) }
+.pc-meta small, .pc-meta button { font-size: 12px; line-height: 1.45 }
+.pc-meta button { flex: none; color: var(--blue); padding: 3px 0; text-decoration: underline; text-underline-offset: 2px }
+@media (max-width: 650px), (max-height: 500px) and (pointer: coarse) {
+  #paper-chat {
+    inset: auto 0 var(--pc-bottom, 0px);
+    width: 100%;
+    height: min(680px, 79vh);
+    max-height: calc(var(--pc-view-height, 100dvh) - env(safe-area-inset-top) - 6px);
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+  }
+  .pc-head { padding: 15px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)) }
+  .pc-conversation { padding: 14px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left)) }
+  .pc-form { padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) }
+}
+@media (max-height: 480px) {
+  .pc-head { padding-block: 8px }
+  .pc-head h2 { font-size: 18px }
+  .pc-head p { -webkit-line-clamp: 1; margin-top: 1px }
+  .pc-form { padding-block: 7px }
+  .pc-compose textarea { height: 36px }
+}
