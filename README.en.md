@@ -4,7 +4,7 @@
 
 Open directly into a full-screen text post. Swipe up for the next paper or down for the previous one. Tap the heart to like, the star to save, or **Read full article** for the method and evidence. The first four articles cover InfraMind, Kimi K2.5, Avalon-M1 and *On Time, Within Budget*, with English and Chinese editions and links to the original papers.
 
-**[Open the English reader](https://zhengyuhaobupt.github.io/CiteTok/?lang=en)** · [打开中文版](https://zhengyuhaobupt.github.io/CiteTok/?lang=zh)
+**[Open the English reader](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en)** · [打开中文版](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh)
 
 Search for papers, authors or topics at the top. Open the CiteTok icon on mobile to switch languages. On desktop, scroll or use the up and down arrow keys to move through papers.
 
@@ -49,4 +49,4 @@ Visit <http://localhost:8000/> in Chrome on the same phone and install it. For d
 
 Each section of a built-in guide links to the relevant PDF page. To generate a detailed guide of your own, include methods or results in the excerpt. Where a matching passage is available, choose **Compare with the excerpt** to read it beside the explanation. See the [editorial guide](./content/README.md#english) to add a paper.
 
-The HTML entry point, web manifest and service worker live at the root. Bump `RELEASE` in `sw.js` when changing application resources and add new offline files to `SHELL`. After an update downloads, close all reader windows and reopen to use the new version.
+The HTML entry point, web manifest and service worker live at the root. Bump `RELEASE` in `sw.js` when changing application resources and add new offline files to `SHELL`. To share a guide, follow the [Avalon-M1 example](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/avalon). The `open.html` link checks for an updated edition when online and opens the requested article. Saved papers and personal notes stay on the device.

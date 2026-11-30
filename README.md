@@ -4,7 +4,7 @@
 
 打开就是一屏论文文字。向上滑看下一篇，向下滑回上一篇，点右侧心形点赞、星标收藏。想读完方法和实验时，点底部“阅读全文”。首批收录 InfraMind、Kimi K2.5、Avalon-M1 和 *On Time, Within Budget*，每篇都可切换中英文并查看原论文。
 
-**[打开中文阅读器](https://zhengyuhaobupt.github.io/CiteTok/?lang=zh)** · [Open in English](https://zhengyuhaobupt.github.io/CiteTok/?lang=en)
+**[打开中文阅读器](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh)** · [Open in English](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en)
 
 顶部可以搜索论文、作者或主题。手机从左上角 CiteTok 图标切换语言；电脑可用滚轮或上下方向键换篇。
 
@@ -47,4 +47,4 @@ python -m http.server 8000 --bind 127.0.0.1
 
 内置导读的关键比较可以点到原论文相应页。自己生成导读时，可以一起粘贴方法段和结果表；有匹配的依据时，在小节末尾点“对照所贴原文”即可回看。编辑内置论文时可参考[精读编写指南](./content/README.md)。
 
-`index.html`、`manifest.webmanifest` 和 `sw.js` 位于根目录。更新应用资源后递增 `sw.js` 中的 `RELEASE`，新文件也要加入 `SHELL`。新版下载后，关闭所有 CiteTok 窗口并重新打开即可切换。
+`index.html`、`manifest.webmanifest` 和 `sw.js` 位于根目录。更新应用资源后递增 `sw.js` 中的 `RELEASE`，新文件也要加入 `SHELL`。分享精读可用 [Avalon-M1 的链接](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh#/read/avalon) 作例子：`open.html` 联网时先检查新版，再进入指定文章。手机上的收藏和个人导读会保留。

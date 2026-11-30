@@ -16,7 +16,7 @@ const copy = {
     android:'Android', androidHelp:'用 Chrome 打开本站，点菜单中的「安装应用」或「添加到主屏幕」。',
     offlineHelp:'第一次联网打开后，等菜单显示「可离线阅读」，再断网。生成新导读时需要联网。', installNow:'安装 CiteTok', close:'关闭',
     noStorage:'设备未能保存这次更改。请检查浏览器的存储权限和剩余空间。', missing:'找不到这篇文章', missingDetail:'它可能保存在另一台设备，或已经从本机清除。',
-    localUnavailable:'本机文章库无法打开，请检查浏览器的存储权限。', contents:'本文目录', pastEnd:'下一篇文章', about:'关于这篇论文',
+    localUnavailable:'本机文章库无法打开，请检查浏览器的存储权限。', contents:n=>'本文目录 · '+n+' 节', pastEnd:'下一篇文章', about:'关于这篇论文',
     remove:'从本机移除', confirmRemove:'移除这篇文章及它的本地收藏记录？', stay:'保留', removed:'已从本机移除', nav:'论文导航', search:'搜索', placeholder:'搜索论文、作者或主题', menu:'CiteTok 菜单',
     prevPost:'上一篇论文', nextPost:'下一篇论文', noMatches:'没有找到相关论文', tryAnother:'换个关键词，或清空搜索看所有论文。', clear:'清空搜索',
     noLikes:'还没有喜欢的论文', noSaves:'还没有收藏的论文', count:n => n+' 篇', infoTitle:'CiteTok · 刷论文'
@@ -33,7 +33,7 @@ const copy = {
     offlineHelp:'On your first visit, stay online until the menu shows “Available offline”. Generating a new guide requires internet.',
     installNow:'Install CiteTok', close:'Close', noStorage:'Your change could not be saved. Check browser storage permissions and available space.',
     missing:'Article not found', missingDetail:'This article may be on another device, or its local copy may have been cleared.',
-    localUnavailable:'Your local article library could not be opened. Check browser storage permissions.', contents:'In this article', pastEnd:'Read next', about:'Source paper',
+    localUnavailable:'Your local article library could not be opened. Check browser storage permissions.', contents:n=>'Contents · '+n+(n===1?' section':' sections'), pastEnd:'Read next', about:'Source paper',
     remove:'Remove from device', confirmRemove:'Remove this article and its library marks from this device?', stay:'Keep article', removed:'Article removed',
     nav:'Feed navigation', search:'Search', placeholder:'Search papers, authors or topics', menu:'CiteTok menu',
     prevPost:'Previous paper', nextPost:'Next paper', noMatches:'No matching papers', tryAnother:'Try another term or clear the search.', clear:'Clear search',
@@ -253,7 +253,7 @@ function reader(id) {
       <div>${markButton(id,'liked',true)}${markButton(id,'saved',true)}</div>
     </div>
     <div class="prose-layout">
-      <aside class="toc"><strong>${t('contents')}</strong>${contents}</aside>
+      <details class="toc" ${matchMedia('(min-width:651px)').matches?'open':''}><summary>${t('contents')(p.sections.length)}</summary><div>${contents}</div></details>
       <div class="prose" lang="${p.locale}">${sections}
         <div class="source"><span class="small-name">${p.kind==='local'?t('localSource'):t('original')}</span>
           <p>${esc(p.paperTitle)}</p><div class="source-actions">${sourceActions}</div>${excerpt}
@@ -373,6 +373,7 @@ main.onclick=async event=>{
       compose({sourceTitle:source.sourceTitle,sourceUrl:source.sourceUrl,excerpt:source.sections[0].body});
     }
   } else if(btn.dataset.section!==undefined) {
+    if (matchMedia('(max-width:650px)').matches) btn.closest('.toc').open=false;
     document.getElementById('section-'+btn.dataset.section)?.scrollIntoView({block:'start'});
   } else if(btn.hasAttribute('data-remove') && confirm(t('confirmRemove'))) {
     const id=route().id; if(!userArticles.has(id))return;

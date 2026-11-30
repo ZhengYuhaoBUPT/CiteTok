@@ -1,22 +1,33 @@
-/** Resolves after the browser has installed the full, scoped reading bundle. */
+import { activated, registerReader } from "./edition.js";
+
 export async function prepareOffline() {
   if (!window.isSecureContext || !("serviceWorker" in navigator)) return false;
   try {
-    const registration = await navigator.serviceWorker.register(
-      new URL("../sw.js", import.meta.url), { updateViaCache: "none" }
-    );
-    if (registration.active) return true;
-    const worker = registration.installing || registration.waiting;
-    if (!worker) return false;
-    return await new Promise((resolve) => {
-      const check = () => {
-        if (worker.state !== "activated" && worker.state !== "redundant") return;
-        worker.removeEventListener("statechange", check);
-        resolve(worker.state === "activated");
-      };
-      worker.addEventListener("statechange", check);
-      check();
+    const workers = navigator.serviceWorker;
+    let previous = workers.controller;
+    workers.addEventListener("controllerchange", () => {
+      const updated = previous && workers.controller && workers.controller !== previous;
+      previous = workers.controller;
+      if (updated) {
+        // Finish the current article or draft. The next in-app navigation uses the new bundle.
+        window.addEventListener("hashchange", function reopen() {
+          const composer = document.querySelector("#ct-composer[open]");
+          if (composer) composer.addEventListener("close", () => location.reload(), { once: true });
+          else location.reload();
+        }, { once: true });
+      }
     });
+    const registration = await registerReader();
+    let lastCheck = 0;
+    function checkUpdate() {
+      if (document.hidden || !navigator.onLine || Date.now() - lastCheck < 60000) return;
+      lastCheck = Date.now();
+      registration.update().catch(() => {});
+    }
+    if (registration.active) checkUpdate();
+    document.addEventListener("visibilitychange", checkUpdate);
+    window.addEventListener("online", checkUpdate);
+    return activated(registration.active || registration.installing || registration.waiting);
   } catch {
     return false;
   }

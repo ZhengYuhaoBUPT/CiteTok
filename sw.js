@@ -1,11 +1,10 @@
-// Bump the release when a file in SHELL changes. An older open reader keeps its
-// matching bundle until its windows close and the new worker can take over.
-const RELEASE = "close-reading-4";
+// Activate a new edition only after every file needed for offline reading is ready.
+const RELEASE = "close-reading-5";
 const ROOT = new URL(self.registration.scope);
 const PREFIX = "citetok-shell:" + encodeURIComponent(ROOT.pathname) + ":";
 const CACHE = PREFIX + RELEASE;
 const SHELL = [
-  "index.html", "manifest.webmanifest",
+  "index.html", "manifest.webmanifest", "open.html", "src/open.js", "src/edition.js",
   "src/app.js", "src/feed.js", "src/artwork.js", "src/deepseek.js", "src/offline.js",
   "assets/styles/reader.css", "assets/styles/feed.css", "assets/styles/composer.css",
   "assets/icons/icon.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/apple-180.png",
@@ -13,22 +12,26 @@ const SHELL = [
   "content/papers/avalon.js", "content/papers/mcpp.js",
 ].map((file) => new URL(file, ROOT).href);
 const INDEX = SHELL[0];
+const OPEN = new URL("open.html", ROOT);
 const ASSETS = new Set(SHELL);
+const BUNDLE_TYPES = new Set(["script", "style", "image", "manifest"]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     // addAll commits the batch only when every file has been fetched successfully.
     await cache.addAll(SHELL.map((url) => new Request(url, { cache: "reload" })));
+    await self.skipWaiting();
   })());
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    for (const name of await caches.keys()) {
-      if (name.startsWith(PREFIX) && name !== CACHE) await caches.delete(name);
-    }
     await self.clients.claim();
+    // A navigation may already have received older HTML. Its module requests
+    // can arrive after claim. Keep the previous active and any intervening waiting edition.
+    const prior = (await caches.keys()).filter(name => name.startsWith(PREFIX) && name !== CACHE);
+    for (const name of prior.slice(0, -2)) await caches.delete(name);
   })());
 });
 
@@ -40,8 +43,21 @@ self.addEventListener("fetch", (event) => {
 
   const landingPage = request.mode === "navigate" &&
     (url.pathname === ROOT.pathname || url.pathname === new URL(INDEX).pathname);
-  const key = landingPage ? INDEX : url.href;
-  if (!ASSETS.has(key)) return;
+  const opener = request.mode === "navigate" && url.pathname === OPEN.pathname;
+  const key = landingPage ? INDEX : opener ? OPEN.href : url.href;
+  if (!ASSETS.has(key)) {
+    if (url.pathname.startsWith(ROOT.pathname) && BUNDLE_TYPES.has(request.destination)) {
+      event.respondWith((async () => {
+        for (const name of (await caches.keys()).reverse()) {
+          if (!name.startsWith(PREFIX) || name === CACHE) continue;
+          const hit = await caches.match(request, { cacheName: name });
+          if (hit) return hit;
+        }
+        return fetch(request);
+      })());
+    }
+    return;
+  }
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
