@@ -8,17 +8,18 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.deepseek.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <title>CiteTok · 刷论文</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./icons/apple-180.png">
-  <link rel="stylesheet" href="./reader.css">
-  <link rel="stylesheet" href="./feed.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-180.png">
+  <link rel="stylesheet" href="./assets/styles/reader.css">
+  <link rel="stylesheet" href="./assets/styles/feed.css">
+  <link rel="stylesheet" href="./assets/styles/composer.css">
+  <script type="module" src="./src/app.js"></script>
 </head>
 <body data-mode="feed">
   <a class="skip" href="#main">Skip / 跳至正文</a>
   <div id="app-shell">
     <header class="mast"><div class="mast-in">
-      <a class="wordmark" href="#/" aria-label="CiteTok"><img src="./icon.svg" alt="" width="34" height="34">CiteTok</a>
+      <a class="wordmark" href="#/" aria-label="CiteTok"><img src="./assets/icons/icon.svg" alt="" width="34" height="34">CiteTok</a>
       <nav id="nav"></nav>
       <button id="add" class="primary" type="button"></button>
       <div class="app-utils">
@@ -29,7 +30,7 @@
     </div></header>
     <div class="app-content">
       <div class="feed-toolbar">
-        <button id="mobile-menu" type="button" aria-label="CiteTok 菜单" aria-haspopup="dialog"><img src="./icon.svg" alt="" width="32" height="32"></button>
+        <button id="mobile-menu" type="button" aria-label="CiteTok 菜单" aria-haspopup="dialog"><img src="./assets/icons/icon.svg" alt="" width="32" height="32"></button>
         <form id="feed-search" role="search">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg>
           <input id="search-input" type="search" maxlength="200" autocomplete="off" enterkeyhint="search">

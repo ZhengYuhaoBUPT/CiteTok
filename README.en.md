@@ -38,4 +38,15 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Visit <http://localhost:8000/> in Chrome on the same phone and install it. For desktop preview, the final command also works from the repository directory. Use HTTPS when accessing another device's server. Browsers allow service workers over plain HTTP only on loopback addresses such as localhost.
 
-Edit `articles.js` to update the built-in articles. Bump `RELEASE` in `sw.js` when changing application resources and add new offline assets to `SHELL`. After an update downloads, close all reader windows and reopen to use the new version.
+## Where to make changes
+
+| Change | Location |
+| --- | --- |
+| Bilingual previews, full guides and PDF page references | [content/papers/](./content/papers/), one file per paper |
+| Order of the feed and new entries | [content/index.js](./content/index.js) |
+| Reading interactions, local storage and DeepSeek generation | [src/](./src/) |
+| Stylesheets and app icons | [assets/](./assets/) |
+
+Each section of a built-in guide links to the relevant PDF page. To generate a detailed guide of your own, include methods or results in the excerpt. Where a matching passage is available, choose **Compare with the excerpt** to read it beside the explanation. See the [editorial guide](./content/README.md#english) to add a paper.
+
+The HTML entry point, web manifest and service worker live at the root. Bump `RELEASE` in `sw.js` when changing application resources and add new offline files to `SHELL`. After an update downloads, close all reader windows and reopen to use the new version.

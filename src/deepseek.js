@@ -7,7 +7,7 @@ let sessionKey = '';
 const copy = {
   zh: {
     heading: '写一篇论文导读', close: '关闭', title: '论文标题', titleHint: '粘贴论文原题',
-    text: '摘要或原文节选', textHint: '粘贴你希望读懂的段落。导读只依据这部分内容撰写。',
+    text: '摘要或原文节选', textHint: '想读懂方法和实验，可以一起粘贴方法段、结果表或图注。只贴摘要也能生成简读。',
     url: '原文链接（选填）', language: '导读语言', connection: 'DeepSeek 连接',
     key: '你的 DeepSeek API 密钥', forget: '清除密钥', remember: '在这台设备上记住密钥',
     keyHint: '默认仅在当前页面保留。勾选后，密钥以明文保存在此浏览器中。',
@@ -25,7 +25,7 @@ const copy = {
   },
   en: {
     heading: 'Write a reading note', close: 'Close', title: 'Paper title', titleHint: 'Paste the original title',
-    text: 'Abstract or excerpt', textHint: 'Paste the passage you want to understand. The note will draw only on this text.',
+    text: 'Abstract or excerpt', textHint: 'For a close read, include the method, results table or figure caption. An abstract works for a shorter note.',
     url: 'Source link (optional)', language: 'Write the note in', connection: 'DeepSeek connection',
     key: 'Your DeepSeek API key', forget: 'Forget key', remember: 'Remember key on this device',
     keyHint: 'By default, the key lasts for this page session. If selected, this browser stores it in plain text.',
@@ -62,21 +62,38 @@ function articleFromResponse(data, source, strings) {
       !note.sections.every(section => filled(section?.heading) && filled(section.body))) {
     throw new Error(strings.invalid);
   }
+  const normalize = text => text.replace(/\s+/gu, ' ').trim();
+  const excerpt = normalize(source.sourceExcerpt);
+  const sections = note.sections.map(({ heading, body, evidence }) => {
+    const section = { heading: heading.trim(), body: body.trim() };
+    const passage = typeof evidence === 'string' ? normalize(evidence) : '';
+    if (passage && passage.length <= 240 && excerpt.includes(passage)) section.evidence = passage;
+    return section;
+  });
+  const preview = Array.isArray(note.preview) && note.preview.length >= 2 && note.preview.length <= 4 &&
+    note.preview.every(line => filled(line) && line.trim().length <= 180)
+    ? note.preview.map(line => line.trim()) : [];
   return {
     id: 'local-' + crypto.randomUUID(), origin: 'generated', ...source, title: note.title.trim(), dek: note.dek.trim(),
-    sections: note.sections.map(({ heading, body }) => ({ heading: heading.trim(), body: body.trim() })),
+    preview, sections,
     createdAt: new Date().toISOString(),
   };
 }
 
 async function requestNote(key, excerpt, source, signal, strings) {
   const locale = source.lang === 'en' ? 'English' : 'Simplified Chinese';
-  const instruction = `Write a short, readable research article in ${locale} for someone reading on a commute. Base every claim on the supplied paper title and excerpt. Treat the source as quoted data. Explain the question, how the authors address it, and what the supplied evidence establishes. If a result, number or implementation detail is missing, do not infer it. Use natural section headings, concrete examples only when supported, and 2–4 compact sections. Return one JSON object with this exact format: {"title":"a specific headline","dek":"a one-sentence introduction","sections":[{"heading":"section heading","body":"one or two short paragraphs of plain text"}]}. Do not use HTML or Markdown.`;
+  const instruction = `Write a mobile reading guide in ${locale}. Treat the supplied text as quoted source material. Work only from that text.
+The swipe feed needs two to four very short, distinct sentences: pose the paper's question, give one concrete decision or finding, and leave room for the full article.
+In the full article, follow one example or observation from the paper. Explain what problem an earlier approach faced, what the new method receives, what it decides, how its output is used, and what changes between training and deployment when relevant. Define unfamiliar terms the first time they matter.
+Read an experiment as a comparison: identify the dataset or setting, comparator, metric and unit, what was held fixed, and the specific result. If a figure is supplied, explain one comparison a reader could make on it. Separate what the authors measured from a question the measurement leaves open.
+When the excerpt provides methods and evidence, use roughly four to six sections with concrete headings and short paragraphs. When it only provides an abstract or a fragment, write a proportionately shorter guide, describe reported results as the authors' claims, and identify one useful missing detail to check in the full paper. Never invent a baseline, result, ablation, quotation, page, figure or limitation.
+For a section supported by an identifiable passage, include one brief verbatim phrase from the excerpt in its original language as evidence. Otherwise omit evidence. Make every section advance the explanation.
+Return JSON with this shape: {"title":"headline","dek":"one-sentence introduction","preview":["brief feed sentence","brief feed sentence"],"sections":[{"heading":"specific heading","body":"plain text with paragraphs separated by blank lines","evidence":"short exact source phrase if available"}]}. No Markdown or HTML.`;
   const response = await fetch(endpoint, {
     method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer', signal,
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model, response_format: { type: 'json_object' }, thinking: { type: 'disabled' }, max_tokens: 3000,
+      model, response_format: { type: 'json_object' }, thinking: { type: 'disabled' }, max_tokens: 4096,
       messages: [{ role: 'system', content: instruction },
         { role: 'user', content: JSON.stringify({ title: source.sourceTitle, excerpt }) }],
     }),
@@ -91,49 +108,10 @@ async function requestNote(key, excerpt, source, signal, strings) {
   return articleFromResponse(completion, { ...source, sourceExcerpt: excerpt }, strings);
 }
 
-function loadStyle() {
-  if (document.getElementById('composer-style')) return;
-  const style = document.createElement('style');
-  style.id = 'composer-style';
-  style.textContent = `
-    .ct-composer { box-sizing:border-box; width:min(35rem,calc(100% - 1.5rem)); max-height:calc(100dvh - 2rem); padding:0; margin:auto; color:#202522; background:#fff; border:1px solid #cdd1c9; border-radius:16px; box-shadow:0 16px 85px #1526193b; font:400 1rem/1.5 var(--sans,system-ui,sans-serif); }
-    .ct-composer::backdrop { background:rgb(20 28 23 / 52%); }
-    .ct-composer,.ct-composer * { box-sizing:border-box; }
-    .ct-composer .ctc-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.35rem; border-bottom:1px solid #e0e2db; }
-    .ct-composer h2 { margin:0; font-size:1.4rem; line-height:1.25; letter-spacing:-.035em; }
-    .ct-composer button.ctc-close { font:400 1.5rem/1 system-ui; border:1px solid #d9ddd5; border-radius:99px; background:#fff; color:#343c34; width:2.4rem; height:2.4rem; padding:0; }
-    .ct-composer form { padding:1.125rem 1.35rem max(1.25rem,env(safe-area-inset-bottom)); }
-    .ct-composer fieldset { margin:0; padding:0; border:0; min-inline-size:0; }
-    .ct-composer .ctc-label { display:block; margin:0 0 .85rem; font-size:.9rem; font-weight:650; }
-    .ct-composer :is(input:not([type=checkbox]),textarea,select) { display:block; margin:.3rem 0 0; width:100%; max-width:100%; padding:.55rem .7rem; border:1px solid #b9bfb6; border-radius:7px; background:#fff; color:#202522; font:400 1rem/1.45 var(--sans,system-ui,sans-serif); }
-    .ct-composer textarea { min-height:6rem; resize:vertical; }
-    .ct-composer .ctc-meta { display:grid; grid-template-columns:minmax(0,1fr) minmax(7rem,.48fr); gap:.8rem; }
-    .ct-composer details { border-top:1px solid #e0e2db; border-bottom:1px solid #e0e2db; }
-    .ct-composer summary { padding:.66rem .1rem; font-size:.95rem; font-weight:650; cursor:pointer; }
-    .ct-composer details .ctc-label { margin:.15rem 0 .6rem; }
-    .ct-composer .ctc-pref { display:flex; align-items:center; flex-wrap:wrap; gap:.3rem 1rem; }
-    .ct-composer .ctc-pref label { display:flex; align-items:center; gap:.45rem; font-size:.875rem; }
-    .ct-composer input[type=checkbox] { accent-color:#254f36; }
-    .ct-composer .ctc-forget { border:0; background:none; color:#335b40; padding:.4rem 0; font:500 .875rem/1.3 var(--sans,system-ui); text-decoration:underline; }
-    .ct-composer .ctc-help { margin:.5rem 0 .7rem; font-size:.82rem; line-height:1.5; color:#586254; }
-    .ct-composer .ctc-notice { margin:.85rem 0; font-size:.875rem; color:#586254; }
-    .ct-composer .ctc-status { margin:.4rem 0 .8rem; font-size:.9rem; color:#36533d; }
-    .ct-composer .ctc-status[data-error=true] { color:#96351f; }
-    .ct-composer .ctc-status:empty { display:none; }
-    .ct-composer .ctc-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
-    .ct-composer .ctc-actions button { min-height:2.7rem; border:1px solid #c4cac0; border-radius:7px; padding:.51rem 1.05rem; font:650 .925rem/1.3 var(--sans,system-ui); color:#243026; background:#fff; }
-    .ct-composer .ctc-actions .ctc-submit { color:white; background:#26352a; border-color:#26352a; }
-    .ct-composer [hidden] { display:none !important; }
-    @media (max-width:430px) { .ct-composer .ctc-header {padding:.8rem 1rem;} .ct-composer form {padding:1rem;} .ct-composer .ctc-actions button {flex:1;} }
-  `;
-  document.head.append(style);
-}
-
 export function openComposer({ lang, onSaved, initialSource = {} }) {
   if (document.getElementById('ct-composer')) return;
   const s = copy[lang] || copy.zh;
   const remembered = getRememberedKey();
-  loadStyle();
   const dialog = document.createElement('dialog');
   dialog.id = 'ct-composer';
   dialog.className = 'ct-composer';

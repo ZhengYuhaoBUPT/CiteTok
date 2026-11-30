@@ -36,4 +36,15 @@ python -m http.server 8000 --bind 127.0.0.1
 
 在同一部手机的 Chrome 打开 <http://localhost:8000/> 并安装。电脑预览时也可以在仓库目录运行最后一条命令。手机访问另一台设备时请使用 HTTPS；Service Worker 的 HTTP 例外仅限本机回环地址。
 
-内置文章位于 `articles.js`。修改应用资源时，请同步更新 `sw.js` 的 `RELEASE`，新增离线资源时也要加入 `SHELL`。新版下载完成后，关闭该应用的所有窗口并重新打开，即可切换到新版本。
+## 从哪里改
+
+| 想改什么 | 位置 |
+| --- | --- |
+| 某篇论文的双语预览、精读正文或原文页码 | [content/papers/](./content/papers/)（每篇一个文件） |
+| 论文顺序、收录新文章 | [content/index.js](./content/index.js) |
+| 阅读交互、个人文章存储、DeepSeek 导读 | [src/](./src/) |
+| 页面样式和安装图标 | [assets/](./assets/) |
+
+内置导读的关键比较可以点到原论文相应页。自己生成导读时，可以一起粘贴方法段和结果表；有匹配的依据时，在小节末尾点“对照所贴原文”即可回看。编辑内置论文时可参考[精读编写指南](./content/README.md)。
+
+`index.html`、`manifest.webmanifest` 和 `sw.js` 位于根目录。更新应用资源后递增 `sw.js` 中的 `RELEASE`，新文件也要加入 `SHELL`。新版下载后，关闭所有 CiteTok 窗口并重新打开即可切换。

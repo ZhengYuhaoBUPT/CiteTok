@@ -3,7 +3,7 @@ export async function prepareOffline() {
   if (!window.isSecureContext || !("serviceWorker" in navigator)) return false;
   try {
     const registration = await navigator.serviceWorker.register(
-      new URL("./sw.js", import.meta.url), { updateViaCache: "none" }
+      new URL("../sw.js", import.meta.url), { updateViaCache: "none" }
     );
     if (registration.active) return true;
     const worker = registration.installing || registration.waiting;

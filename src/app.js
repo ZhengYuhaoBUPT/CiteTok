@@ -1,5 +1,5 @@
 import { renderFeed } from './feed.js';
-import { ARTICLES } from './articles.js';
+import { ARTICLES } from '../content/index.js';
 import { drawCovers } from './artwork.js';
 import { openComposer } from './deepseek.js';
 import { prepareOffline } from './offline.js';
@@ -9,7 +9,7 @@ const copy = {
     shelf:'发现', liked:'喜欢', saved:'收藏', add:'添加论文', feature:'本期精读', more:'更多文章', read:'阅读导读',
     min:'分钟阅读', library:'我的书架', all:'全部文章', lang:'English', changeLang:'Switch to English', next:'下一篇', back:'返回文字流',
     like:'点赞', unlike:'已点赞', save:'收藏', unsave:'已收藏', newText:'我的文章', local:'本机文章', generated:'DeepSeek 导读',
-    writeFromSource:'用这段原文生成导读', viewExcerpt:'展开已保存的原文', source:'阅读原论文', original:'原文', localSource:'保存的来源', emptySaved:'还没有收藏。阅读时点书签，下次就能从这里找到它。',
+    writeFromSource:'用这段原文生成导读', viewExcerpt:'展开已保存的原文', compareExcerpt:'对照所贴原文', pdfPage:n=>'PDF 第 '+n+' 页', source:'阅读原论文', original:'原文', localSource:'保存的来源', emptySaved:'还没有收藏。阅读时点书签，下次就能从这里找到它。',
     emptyLiked:'还没有点赞。读到喜欢的文章，点一下心形就能留在这里。', browse:'去发现论文',
     cachePrepare:'正在准备离线书架', cacheReady:'可离线阅读', cacheError:'离线缓存尚未就绪', install:'安装到手机',
     installTitle:'把书架放到手机桌面', iphone:'iPhone 或 iPad', iphoneHelp:'用 Safari 打开本站，点「分享」→「添加到主屏幕」。',
@@ -25,7 +25,7 @@ const copy = {
     shelf:'Discover', liked:'Liked', saved:'Bookmarks', add:'Add a paper', feature:'Featured read', more:'More to read', read:'Read article',
     min:'min read', library:'My library', all:'All articles', lang:'中文', changeLang:'切换为中文', next:'Next read', back:'Back to feed',
     like:'Like', unlike:'Liked', save:'Bookmark', unsave:'Bookmarked', newText:'My articles', local:'On this device', generated:'DeepSeek reading guide',
-    writeFromSource:'Generate a guide from this excerpt', viewExcerpt:'View saved excerpt', source:'Read the paper', original:'Original paper', localSource:'Saved source', emptySaved:'Tap the bookmark on any article to keep it here for later.',
+    writeFromSource:'Generate a guide from this excerpt', viewExcerpt:'View saved excerpt', compareExcerpt:'Compare with the excerpt', pdfPage:n=>'PDF p. '+n, source:'Read the paper', original:'Original paper', localSource:'Saved source', emptySaved:'Tap the bookmark on any article to keep it here for later.',
     emptyLiked:'Tap the heart on an article you enjoy to find it here again.', browse:'Discover papers',
     cachePrepare:'Preparing offline library', cacheReady:'Available offline', cacheError:'Offline library not ready', install:'Install on phone',
     installTitle:'Keep CiteTok on your home screen', iphone:'iPhone or iPad', iphoneHelp:'Open this site in Safari, tap Share, then Add to Home Screen.',
@@ -118,7 +118,7 @@ function article(id) {
   if(!p) return null;
   return {id:p.id, kind:'local', year:new Date(p.createdAt).getFullYear(), paperTitle:p.sourceTitle, source:p.sourceUrl,
     title:p.title, subtitle:p.dek || '', authors:'', topic:p.origin==='manual'?t('local'):t('generated'), locale:p.lang,
-    sections:p.sections.map(s=>({heading:s.heading,paragraphs:s.body.split(/\n\s*\n/)}))};
+    preview:p.preview, sections:p.sections.map(s=>({heading:s.heading,paragraphs:s.body.split(/\n\s*\n/),evidence:s.evidence}))};
 }
 function minutes(p) {
   const text=p.sections.flatMap(s=>[s.heading,...s.paragraphs]).join(' ');
@@ -212,11 +212,24 @@ function showFeed(tab, requestedId) {
     }
   });
 }
+function readingSection(section, index, pdf) {
+  const paragraphs = section.paragraphs.map(text => `<p>${esc(text)}</p>`).join('');
+  let reference = '';
+  if (pdf && section.locator && Number.isInteger(section.page) && section.page > 0) {
+    const url = new URL(pdf);
+    url.hash = 'page=' + section.page;
+    reference = `<a class="section-source" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${esc(section.locator)} · ${esc(t('pdfPage')(section.page))}</a>`;
+  } else if (section.evidence) {
+    reference = `<details class="section-evidence"><summary>${t('compareExcerpt')}</summary><blockquote>${esc(section.evidence)}</blockquote></details>`;
+  }
+  return `<section id="section-${index}"><h2>${esc(section.heading)}</h2>${paragraphs}${reference}</section>`;
+}
 function reader(id) {
   const p=article(id);
   if(!p) return '<section class="empty"><h1>'+t('missing')+'</h1><p>'+t('missingDetail')+'</p><a class="text-link" href="#/">'+t('back')+'</a></section>';
   const link=safeUrl(p.source), ids=allIds(), next=article(ids[(ids.indexOf(id)+1)%ids.length]);
-  const sections=p.sections.map((s,i)=>'<section id="section-'+i+'"><h2>'+esc(s.heading)+'</h2>'+s.paragraphs.map(txt=>'<p>'+esc(txt)+'</p>').join('')+'</section>').join('');
+  const pdf=safeUrl(p.pdf);
+  const sections=p.sections.map((section,index)=>readingSection(section,index,pdf)).join('');
   const contents=p.sections.map((s,i)=>'<button data-section="'+i+'">'+esc(s.heading)+'</button>').join('');
   const stored = userArticles.get(id);
   const sourceActions = [

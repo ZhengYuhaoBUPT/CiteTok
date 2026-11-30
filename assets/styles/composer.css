@@ -1,0 +1,29 @@
+.ct-composer { box-sizing:border-box; width:min(35rem,calc(100% - 1.5rem)); max-height:calc(100dvh - 2rem); padding:0; margin:auto; color:#202522; background:#fff; border:1px solid #cdd1c9; border-radius:16px; box-shadow:0 16px 85px #1526193b; font:400 1rem/1.5 var(--sans,system-ui,sans-serif); }
+.ct-composer::backdrop { background:rgb(20 28 23 / 52%); }
+.ct-composer,.ct-composer * { box-sizing:border-box; }
+.ct-composer .ctc-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.35rem; border-bottom:1px solid #e0e2db; }
+.ct-composer h2 { margin:0; font-size:1.4rem; line-height:1.25; letter-spacing:-.035em; }
+.ct-composer button.ctc-close { font:400 1.5rem/1 system-ui; border:1px solid #d9ddd5; border-radius:99px; background:#fff; color:#343c34; width:2.4rem; height:2.4rem; padding:0; }
+.ct-composer form { padding:1.125rem 1.35rem max(1.25rem,env(safe-area-inset-bottom)); }
+.ct-composer fieldset { margin:0; padding:0; border:0; min-inline-size:0; }
+.ct-composer .ctc-label { display:block; margin:0 0 .85rem; font-size:.9rem; font-weight:650; }
+.ct-composer :is(input:not([type=checkbox]),textarea,select) { display:block; margin:.3rem 0 0; width:100%; max-width:100%; padding:.55rem .7rem; border:1px solid #b9bfb6; border-radius:7px; background:#fff; color:#202522; font:400 1rem/1.45 var(--sans,system-ui,sans-serif); }
+.ct-composer textarea { min-height:6rem; resize:vertical; }
+.ct-composer .ctc-meta { display:grid; grid-template-columns:minmax(0,1fr) minmax(7rem,.48fr); gap:.8rem; }
+.ct-composer details { border-top:1px solid #e0e2db; border-bottom:1px solid #e0e2db; }
+.ct-composer summary { padding:.66rem .1rem; font-size:.95rem; font-weight:650; cursor:pointer; }
+.ct-composer details .ctc-label { margin:.15rem 0 .6rem; }
+.ct-composer .ctc-pref { display:flex; align-items:center; flex-wrap:wrap; gap:.3rem 1rem; }
+.ct-composer .ctc-pref label { display:flex; align-items:center; gap:.45rem; font-size:.875rem; }
+.ct-composer input[type=checkbox] { accent-color:#254f36; }
+.ct-composer .ctc-forget { border:0; background:none; color:#335b40; padding:.4rem 0; font:500 .875rem/1.3 var(--sans,system-ui); text-decoration:underline; }
+.ct-composer .ctc-help { margin:.5rem 0 .7rem; font-size:.82rem; line-height:1.5; color:#586254; }
+.ct-composer .ctc-notice { margin:.85rem 0; font-size:.875rem; color:#586254; }
+.ct-composer .ctc-status { margin:.4rem 0 .8rem; font-size:.9rem; color:#36533d; }
+.ct-composer .ctc-status[data-error=true] { color:#96351f; }
+.ct-composer .ctc-status:empty { display:none; }
+.ct-composer .ctc-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
+.ct-composer .ctc-actions button { min-height:2.7rem; border:1px solid #c4cac0; border-radius:7px; padding:.51rem 1.05rem; font:650 .925rem/1.3 var(--sans,system-ui); color:#243026; background:#fff; }
+.ct-composer .ctc-actions .ctc-submit { color:white; background:#26352a; border-color:#26352a; }
+.ct-composer [hidden] { display:none !important; }
+@media (max-width:430px) { .ct-composer .ctc-header {padding:.8rem 1rem;} .ct-composer form {padding:1rem;} .ct-composer .ctc-actions button {flex:1;} }

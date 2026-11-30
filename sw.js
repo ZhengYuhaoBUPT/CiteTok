@@ -1,13 +1,16 @@
 // Bump the release when a file in SHELL changes. An older open reader keeps its
 // matching bundle until its windows close and the new worker can take over.
-const RELEASE = "text-feed-3";
+const RELEASE = "close-reading-4";
 const ROOT = new URL(self.registration.scope);
 const PREFIX = "citetok-shell:" + encodeURIComponent(ROOT.pathname) + ":";
 const CACHE = PREFIX + RELEASE;
 const SHELL = [
-  "index.html", "app.js", "reader.css", "articles.js", "artwork.js",
-  "deepseek.js", "offline.js", "feed.js", "feed.css", "manifest.webmanifest", "icon.svg",
-  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-180.png",
+  "index.html", "manifest.webmanifest",
+  "src/app.js", "src/feed.js", "src/artwork.js", "src/deepseek.js", "src/offline.js",
+  "assets/styles/reader.css", "assets/styles/feed.css", "assets/styles/composer.css",
+  "assets/icons/icon.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/apple-180.png",
+  "content/index.js", "content/papers/infra.js", "content/papers/kimi.js",
+  "content/papers/avalon.js", "content/papers/mcpp.js",
 ].map((file) => new URL(file, ROOT).href);
 const INDEX = SHELL[0];
 const ASSETS = new Set(SHELL);
