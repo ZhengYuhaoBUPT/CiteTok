@@ -1,6 +1,6 @@
 // Bump the release when a file in SHELL changes. An older open reader keeps its
 // matching bundle until its windows close and the new worker can take over.
-const RELEASE = "text-feed-2";
+const RELEASE = "text-feed-3";
 const ROOT = new URL(self.registration.scope);
 const PREFIX = "citetok-shell:" + encodeURIComponent(ROOT.pathname) + ":";
 const CACHE = PREFIX + RELEASE;
