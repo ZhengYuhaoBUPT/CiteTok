@@ -1,60 +1,68 @@
-# CiteTok
+<p align="center"><img src="./assets/icons/icon-192.png" width="52" height="52" alt=""></p>
+<h1 align="center">CiteTok</h1>
+<p align="center">Read a research paper on your commute, one phone screen at a time.</p>
+<p align="center"><a href="./README.md">简体中文</a> · <strong>English</strong></p>
+<p align="center"><strong><a href="https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en">Open the reader ↗</a></strong> &nbsp; · &nbsp; <a href="https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/avalon">Try Avalon-M1</a></p>
 
-[简体中文](./README.md) · [English](./README.en.md)
+[![Avalon-M1 in the scrolling paper feed on the left and the full reader with a paper chat button on the right.](./docs/images/reader-en.png)](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/avalon)
 
-Each paper fills one screen. Its text moves slowly upward while the reading controls stay in place. Tap the text to pause or resume, or drag the bottom slider to revisit a passage. Swipe up for the next paper and down for the previous one. **Read article** opens the full reader with a table of contents. The ten starter reports include English and Chinese editions, publication and topic tags, and links to the evidence. After the first online load, they are available offline.
+## Find a paper worth slowing down for
 
-**[Open the English reader](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en)** · [打开中文版](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh)
+Start with ten guides in English and Chinese. Each paper fills the screen and its text scrolls at reading pace. Tap to pause, drag the progress bar to reread a passage, or swipe up for another paper. **Read article** opens the full guide with a table of contents and links to the relevant PDF pages.
 
-Search by title, author, venue or topic, such as ICML or Agent RL. The CiteTok icon on mobile opens likes, bookmarks, importing, languages and reading preferences. With reduced motion enabled on your device, the text starts paused.
+| Paper | A question to follow |
+| --- | --- |
+| [Avalon-M1](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/avalon) | A teammate catches a bug in an optical design. How does it learn from a reward given to the whole team? |
+| [Speculative Decoding · ICML 2023](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/spec-decoding) | In a translation experiment, the larger draft model guesses correctly more often. Why does the smaller one finish faster? |
 
-## How the shelf refills
+Search by paper, author, venue or topic. Tap the CiteTok icon to find your bookmarks, switch languages or add a paper. If you use reduced motion, the feed starts paused.
 
-With three or fewer unvisited papers left, the online reader queries Crossref for papers with abstracts and DOIs and tries to bring the reserve back to six. Likes and saves steer the topic mix, with room for exploration. New papers open with their publication metadata and original abstract. Reading, scrolling and bookmarking require no model calls. [Crossref metadata](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)
+## Take it offline
 
-In **Reading preferences**, add your own DeepSeek key. Choose **Generate guide** on a recommendation to read an analysis of its abstract in your selected language. The same call can suggest search terms for related papers. Guides stay on this device. Optional advance preparation requires likes or saves on two distinct papers about a topic. Once enabled, it can make one automatic request per local day in this browser while the app is open, online and has a key. Manual requests are billed separately. Advance preparation is off by default.
+| Device | Add CiteTok to your home screen |
+| --- | --- |
+| **iPhone** | Open the reader in Safari. Tap **Share → Add to Home Screen**, enable **Open as Web App** if offered, then tap **Add**. [Apple instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios) |
+| **Android** | Open the reader in Chrome. In the browser menu, choose **Install app** or **Add to Home screen**. [Chrome instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en) |
 
-## Install on your phone
+Open the home-screen icon once while online. When the CiteTok menu says **Available offline**, you can switch to airplane mode and still read the starter guides, your saved articles and earlier conversations. Opening a publisher’s PDF takes a connection.
 
-- **iPhone.** Open the reader in Safari. Choose **Share → Add to Home Screen**. Enable **Open as Web App** if offered and tap **Add**. [Apple instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios)
-- **Android.** Open the reader in Chrome and install from the browser menu. Depending on the version, look for **Install app**, **Install and create shortcut**, or **Add to Home screen**. [Chrome instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en)
+## Ask DeepSeek about what you’re reading
 
-After installation, **open the home screen icon once while online** and tap the CiteTok icon in the top left and wait for the menu to show **Available offline**. You can then reopen it in airplane mode, read built-in and previously generated articles, and use likes and bookmarks. Opening an original paper requires a connection.
+In **Read article → Ask about this paper**, try *“Which experiment supports that claim?”* Follow up in the same conversation, then close it to return to your place. Each time you send, DeepSeek receives your question, the material available in CiteTok for that paper, and recent turns. For an abstract-only paper, the abstract is the evidence. The last 20 exchanges per paper and language are available offline.
 
-## Generate a reading guide with DeepSeek
+For a guide to another paper, choose **Add a paper**, paste its title and an excerpt, then select the language. A methods paragraph or results table gives the guide more to work with. **Save excerpt only** keeps the passage for later, even offline. On a recommended paper, **Generate guide** uses the author’s abstract.
 
-Create an article in the app, enter your own DeepSeek API key and the paper title, paste the abstract or a passage, then choose a language and generate the guide. The guide is saved on your phone in the selected language. Prepare several before your commute to read them offline. You can also save the pasted source as an article, even offline and without a key.
+**Your key and library.** Add your own key in **Reading preferences** or when you first ask a question. Your browser contacts DeepSeek directly and uses your API credit. The key lasts for the current page session by default. **Remember key on this device** stores it in plain text in this browser. You can remove it with **Forget key**. Articles, likes, bookmarks and chat history are stored in this browser’s site data and are erased if you clear it.
 
-Open **Read article → Ask about this paper** to ask a question or follow up. Each time you send, your browser sends the question, reading material available for that paper, and recent turns directly to DeepSeek using your API credit. For abstract-only entries the answer is based on the abstract. Chat does not fetch the linked PDF. This browser keeps the latest 20 exchanges per paper in each language for offline reading.
+<details>
+<summary><strong>How recommendations and optional advance reading work</strong></summary>
 
-Your phone sends your API key and submitted paper text directly to the official DeepSeek API when you generate a guide. Usage is billed to your DeepSeek account. The optional source URL stays on your phone. The key stays in memory for the current page by default. Choosing to remember it saves it in plain text in browser storage; use the forget-key control to clear it. Articles, likes and bookmarks stay in the site data of the current browser or installed app. Clearing that data removes them. CiteTok has no accounts or sync service. Use a deployment you control or trust. Pages with the same origin (scheme, hostname and port) share browser storage.
+With three or fewer unseen papers left, CiteTok uses topic terms to look for English abstracts with DOIs and tries to bring the unread shelf back to six. Likes and bookmarks influence the topic mix. Opening an abstract uses no DeepSeek credit. [Crossref metadata](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)
 
-From a saved excerpt, choose **Generate a guide from this excerpt** to reuse the text when you are back online.
+**Prepare guides on favorite topics** is off by default. Once enabled, liking or saving two different papers on a topic makes it eligible. While the reader is open and online, it can use your key for at most one automatic guide request per local day in this browser. Manual questions and guides are billed separately.
 
-## Host your own copy
+</details>
 
-Download or fork the repository and serve its static files on your own HTTPS site. For GitHub Pages, choose **Settings → Pages → Deploy from a branch**, then **main** and **/(root)**. Open your deployment URL on your phone and follow the installation steps above. You can deploy the app without a backend, a build step or a server-side API key. [GitHub Pages settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+<details>
+<summary><strong>Host your own copy or edit a guide</strong></summary>
 
-To serve the app **on an Android phone itself**, run these commands in Termux:
+CiteTok is a static site. Fork the repository and choose **Settings → Pages → Deploy from a branch → main → /(root)**, or serve the files from your own HTTPS host. Each reader supplies their own key. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+On Android, run `pkg install git python` in Termux first. With Git and Python 3 installed, the same three commands work on your computer or phone.
 
 ```sh
-pkg install git python
 git clone https://github.com/ZhengYuhaoBUPT/CiteTok.git
 cd CiteTok
-python -m http.server 8000 --bind 127.0.0.1
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Visit <http://localhost:8000/> in Chrome on the same phone and install it. For desktop preview, the final command also works from the repository directory. Use HTTPS when accessing another device's server. Browsers allow service workers over plain HTTP only on loopback addresses such as localhost.
+Open [localhost:8000](http://localhost:8000/) on the same device. Use HTTPS to install from another device’s server.
 
-## Where to make changes
-
-| Change | Location |
+| To change | Start here |
 | --- | --- |
-| Bilingual previews, full guides and PDF page references | [content/papers/](./content/papers/), one file per paper |
-| Order of the feed and new entries | [content/index.js](./content/index.js) |
-| Reading interactions, local storage and DeepSeek generation | [src/](./src/) |
-| Stylesheets and app icons | [assets/](./assets/) |
+| A guide, its translation or its PDF references | [Paper files](./content/papers/) · [Editorial guide](./content/README.md#english) |
+| Which papers appear and in what order | [Paper index](./content/index.js) |
+| Reading gestures, paper chat or styles | [App code](./src/) · [Styles](./assets/styles/) |
+| Files packaged for offline reading | Bump `RELEASE` and add new files to `SHELL` in the [service worker](./sw.js). |
 
-Each section of a built-in guide links to the relevant PDF page. To generate a detailed guide of your own, include methods or results in the excerpt. Where a matching passage is available, choose **Compare with the excerpt** to read it beside the explanation. See the [editorial guide](./content/README.md#english) to add a paper.
-
-The HTML entry point, web manifest and service worker live at the root. Bump `RELEASE` in `sw.js` when changing application resources and add new offline files to `SHELL`. To share a guide, follow the [Avalon-M1 example](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/avalon). The `open.html` link checks for an updated edition when online and opens the requested article. Saved papers and personal notes stay on the device.
+</details>
