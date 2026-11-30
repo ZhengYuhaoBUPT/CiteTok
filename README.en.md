@@ -2,16 +2,18 @@
 
 [简体中文](./README.md) · [English](./README.en.md)
 
-Read research papers on your commute. Each article walks through a paper's question, method and evidence. Like a paper or bookmark it for later. The first four articles cover InfraMind, Kimi K2.5, Avalon-M1 and *On Time, Within Budget*, with English and Chinese editions and links to the original papers.
+Open directly into a full-screen text post. Swipe up for the next paper or down for the previous one. Tap the heart to like, the star to save, or **Read full article** for the method and evidence. The first four articles cover InfraMind, Kimi K2.5, Avalon-M1 and *On Time, Within Budget*, with English and Chinese editions and links to the original papers.
 
 **[Open the English reader](https://zhengyuhaobupt.github.io/CiteTok/?lang=en)** · [打开中文版](https://zhengyuhaobupt.github.io/CiteTok/?lang=zh)
+
+Search for papers, authors or topics at the top. Open the CiteTok icon on mobile to switch languages. On desktop, scroll or use the up and down arrow keys to move through papers.
 
 ## Install on your phone
 
 - **iPhone.** Open the reader in Safari. Choose **Share → Add to Home Screen**. Enable **Open as Web App** if offered and tap **Add**. [Apple instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios)
 - **Android.** Open the reader in Chrome and install from the browser menu. Depending on the version, look for **Install app**, **Install and create shortcut**, or **Add to Home screen**. [Chrome instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en)
 
-After installation, **open the home screen icon once while online** and wait for the reader to report that offline reading is ready. You can then reopen it in airplane mode, read built-in and previously generated articles, and use likes and bookmarks. Opening an original paper requires a connection.
+After installation, **open the home screen icon once while online** and tap the CiteTok icon in the top left and wait for the menu to show **Available offline**. You can then reopen it in airplane mode, read built-in and previously generated articles, and use likes and bookmarks. Opening an original paper requires a connection.
 
 ## Generate a reading guide with DeepSeek
 

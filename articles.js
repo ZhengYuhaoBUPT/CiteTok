@@ -10,6 +10,12 @@ export const ARTICLES = [
       subtitle: "InfraMind 把队列长度和交付时限带进智能体的分工决策。",
       authors: "Ahasan Kabir、Mengxin Zheng、Qian Lou",
       topic: "推理系统",
+      preview: [
+        "假设交卷前还剩半分钟。你想找个助手验算，但它要排二十秒的队。",
+        "InfraMind 在请求到达时就看队列和时限，决定派谁上场。轮到某个成员调用模型时，它还会再看一眼队列。",
+        "在 500 道数学题上，InfraMind 按时答对了 33.8%，对照方法 MasRouter 为 20.4%。",
+        "如果只数答对了几题，迟到的答案也会算进去。",
+      ],
       sections: [
         { heading: "同一道题，两张不同的排队单", paragraphs: [
           "假设你有半分钟核对一道数学题。显卡空闲时，多找一个助手验算也许划算。如果它得排二十秒才能开始，留给你汇总答案的时间就不多了。题目一个字没变，值得做的工作却变了。",
@@ -28,6 +34,12 @@ export const ARTICLES = [
       subtitle: "InfraMind lets the serving queue and the delivery deadline shape the team's work.",
       authors: "Ahasan Kabir, Mengxin Zheng and Qian Lou",
       topic: "Inference systems",
+      preview: [
+        "Imagine you have thirty seconds to check an answer. A second solver can help, but its GPU has a twenty-second queue.",
+        "InfraMind checks the queue when it picks a team. Each member checks again before calling a model.",
+        "On 500 math questions, InfraMind got 33.8% right before the deadline. MasRouter got 20.4%.",
+        "A correct answer a second late earns zero on this test.",
+      ],
       sections: [
         { heading: "One problem, two queues", paragraphs: [
           "Imagine you have thirty seconds to check a calculation. On an idle GPU, a second solver could verify your arithmetic. If that solver waits twenty seconds to start, you may run out of time to read its answer. Nothing about the math has changed.",
@@ -53,6 +65,12 @@ export const ARTICLES = [
       subtitle: "用 Kimi Agent Swarm 的“关键步数”，读懂并行分工省下了什么。",
       authors: "Kimi Team",
       topic: "多智能体",
+      preview: [
+        "假设三个助手各查一组资料，分别走两步、五步和八步。一个人做完要十五步。",
+        "如果同时开始，每一步一样长，最后一份材料在第八步交回来。负责人还得花时间分工和汇总。",
+        "Kimi 把每轮最长的分支计入“关键步数”。训练时，学习怎样分工的是负责人，助手的参数固定。",
+        "要是最慢的助手又排了十五秒队，关键步数会变吗？",
+      ],
       sections: [
         { heading: "慢的那一支", paragraphs: [
           "设想三位助手各查一组资料，分别需要两步、五步和八步。串行要走十五步。如果同时开始，每步一样长，收齐材料需要八步。负责人拆题、分派和汇总也要花时间。",
@@ -71,6 +89,12 @@ export const ARTICLES = [
       subtitle: "Kimi's critical-step budget shows where parallel delegation can save time.",
       authors: "Kimi Team",
       topic: "Multi-agent systems",
+      preview: [
+        "Suppose three helpers need two, five and eight steps to check separate sources. One person doing all three takes fifteen.",
+        "Start them together. If each step takes equally long, the last answer arrives after eight. Assigning the work and combining it also take time.",
+        "Kimi counts the longest branch in each round. The lead learns how to delegate while the helpers’ weights stay fixed.",
+        "What if the slowest helper spends fifteen extra seconds in a queue?",
+      ],
       sections: [
         { heading: "Follow the slow branch", paragraphs: [
           "Suppose three helpers need two, five and eight steps to check separate sources. Running them in sequence takes fifteen steps. If they start together and every step takes equally long, all three finish after eight. The lead still has to divide the work and assemble the answers.",
@@ -96,6 +120,12 @@ export const ARTICLES = [
       subtitle: "Avalon-M1 让负责人随时招募专家，再用全队的结果一起训练。",
       authors: "Iliyan Zarov 等",
       topic: "协作学习",
+      preview: [
+        "想象有人核对一份报告，查到一半才发现，附录用的是另一套统计口径。原来的分工表上没有这项工作。",
+        "Avalon-M1 允许负责人中途招一位专家接手。两人各有分工，却共用同一套模型参数。",
+        "训练时，全队从最终结果里学习。一条有用的留言也可以帮到全队，即使没人给它单独打分。",
+        "在 FrontierScience 上，同一模型独自工作得 55.9%，组队得 63.5%。",
+      ],
       sections: [
         { heading: "任务单会在执行中长出来", paragraphs: [
           "想象你在核对一份报告。负责查正文的人读到一半，才发现附录用了另一种统计口径。负责人现在可以亲自查，也可以找一位新专家专看附录。后面这份工作在最初的分工表上根本没有。",
@@ -114,6 +144,12 @@ export const ARTICLES = [
       subtitle: "Avalon-M1 lets a lead recruit specialists mid-task and trains them on the team's outcome.",
       authors: "Iliyan Zarov et al.",
       topic: "Learning to collaborate",
+      preview: [
+        "Imagine checking a report and discovering halfway through that the appendix counts cases differently. Nobody was assigned to check that.",
+        "Avalon-M1 lets the lead recruit a specialist on the spot. Both use the same model weights, in different roles.",
+        "The team learns from the outcome of the whole job. A useful message can help without ever receiving a separate grade.",
+        "On FrontierScience, the same model scored 55.9% alone and 63.5% in a team.",
+      ],
       sections: [
         { heading: "The job that appeared halfway through", paragraphs: [
           "Imagine checking a report when a colleague notices that the appendix counts cases differently. The lead can investigate in person or bring in a specialist to read the appendix. That second assignment did not exist when the team first divided up the work.",
@@ -139,6 +175,12 @@ export const ARTICLES = [
       subtitle: "MCPP 用整项工作按时、按预算完成的机会衡量眼前的一步。",
       authors: "Xinglin Wang、Zishen Liu 等",
       topic: "资源分配",
+      preview: [
+        "假设一分钟内要写好一个函数，还得跑测试。你可以请第二个模型另写一版，但还剩多少时间验证？",
+        "MCPP 先看整张任务图，估算选哪个模型、并行试几次，才更可能在时间和预算内做完整件事。",
+        "拿到当前结果后，再用剩余的时间和钱重新算。",
+        "论文用编程和证明任务的真实模型运行记录做模拟。评价看的是整项任务最后有没有做完。",
+      ],
       sections: [
         { heading: "局部成功不等于交得了稿", paragraphs: [
           "设想还剩一分钟，必须先写完一个函数，再用测试验证它。多请一个模型写第二份实现，也许更容易得到可用代码。可如果写代码就花光预算，后面的验证该怎么办？同一笔钱的价值取决于后面还有哪些关卡。",
@@ -157,6 +199,12 @@ export const ARTICLES = [
       subtitle: "MCPP judges a choice by the chance that the whole workflow finishes on time and within budget.",
       authors: "Xinglin Wang, Zishen Liu et al.",
       topic: "Resource allocation",
+      preview: [
+        "Suppose you have one minute to write a function and test it. A second model could try another implementation. What would that leave for testing?",
+        "MCPP looks ahead through the task graph to decide which model to call and how many attempts to fund.",
+        "Once a result comes in, it plans again with the time and money left.",
+        "The authors simulated programming and proof workflows from recorded model runs. Finishing the entire job was what counted.",
+      ],
       sections: [
         { heading: "A passing node can still mean a failed job", paragraphs: [
           "Suppose you have a minute to implement a function and then verify it. A second attempt at writing the function may give you a better implementation. Spend the whole budget there, though, and you have nothing left to test it. The value of another call depends on the work downstream.",

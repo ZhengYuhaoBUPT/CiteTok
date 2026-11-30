@@ -2,16 +2,18 @@
 
 [简体中文](./README.md) · [English](./README.en.md)
 
-用手机读论文导读。打开一篇文章，按自己的节奏读问题、方法和实验，感兴趣就点赞或收藏。首批收录 InfraMind、Kimi K2.5、Avalon-M1 和 *On Time, Within Budget*，每篇都可切换中英文并查看原论文。
+打开就是一屏论文文字。向上滑看下一篇，向下滑回上一篇，点右侧心形点赞、星标收藏。想读完方法和实验时，点底部“阅读全文”。首批收录 InfraMind、Kimi K2.5、Avalon-M1 和 *On Time, Within Budget*，每篇都可切换中英文并查看原论文。
 
 **[打开中文阅读器](https://zhengyuhaobupt.github.io/CiteTok/?lang=zh)** · [Open in English](https://zhengyuhaobupt.github.io/CiteTok/?lang=en)
+
+顶部可以搜索论文、作者或主题。手机从左上角 CiteTok 图标切换语言；电脑可用滚轮或上下方向键换篇。
 
 ## 安装到手机
 
 - **iPhone** 用 Safari 打开阅读器，点“分享” → “添加到主屏幕”。若看到“作为网页 App 打开”，将它开启，再点“添加”。[Apple 操作说明](https://support.apple.com/guide/iphone/iphea86e5236/ios)
 - **Android** 用 Chrome 打开阅读器，从菜单的“安装应用”或“添加到主屏幕”完成安装。[Chrome 操作说明](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=zh-Hans)
 
-装好后，**在有网时从主屏幕图标打开一次**，等页面显示可离线阅读。之后即使打开飞行模式并重新启动，仍然可以读内置与已生成的文章、点赞和收藏。原论文链接需要网络。
+装好后，**在有网时从主屏幕图标打开一次**，点左上角 CiteTok 图标，等菜单显示“可离线阅读”。之后即使打开飞行模式并重新启动，仍然可以读内置与已生成的文章、点赞和收藏。原论文链接需要网络。
 
 ## 用自己的 DeepSeek 生成导读
 

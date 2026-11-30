@@ -1,3 +1,4 @@
+import { renderFeed } from './feed.js';
 import { ARTICLES } from './articles.js';
 import { drawCovers } from './artwork.js';
 import { openComposer } from './deepseek.js';
@@ -5,38 +6,44 @@ import { prepareOffline } from './offline.js';
 
 const copy = {
   zh: {
-    shelf:'论文书架', liked:'已点赞', saved:'收藏夹', add:'添加论文', feature:'本期精读', more:'更多文章', read:'阅读导读',
-    min:'分钟阅读', library:'我的书架', all:'全部文章', lang:'English', changeLang:'Switch to English', next:'下一篇', back:'返回书架',
+    shelf:'发现', liked:'喜欢', saved:'收藏', add:'添加论文', feature:'本期精读', more:'更多文章', read:'阅读导读',
+    min:'分钟阅读', library:'我的书架', all:'全部文章', lang:'English', changeLang:'Switch to English', next:'下一篇', back:'返回文字流',
     like:'点赞', unlike:'已点赞', save:'收藏', unsave:'已收藏', newText:'我的文章', local:'本机文章', generated:'DeepSeek 导读',
     writeFromSource:'用这段原文生成导读', viewExcerpt:'展开已保存的原文', source:'阅读原论文', original:'原文', localSource:'保存的来源', emptySaved:'还没有收藏。阅读时点书签，下次就能从这里找到它。',
-    emptyLiked:'还没有点赞。读到喜欢的文章，点一下心形就能留在这里。', browse:'去书架看看',
+    emptyLiked:'还没有点赞。读到喜欢的文章，点一下心形就能留在这里。', browse:'去发现论文',
     cachePrepare:'正在准备离线书架', cacheReady:'可离线阅读', cacheError:'离线缓存尚未就绪', install:'安装到手机',
     installTitle:'把书架放到手机桌面', iphone:'iPhone 或 iPad', iphoneHelp:'用 Safari 打开本站，点「分享」→「添加到主屏幕」。',
     android:'Android', androidHelp:'用 Chrome 打开本站，点菜单中的「安装应用」或「添加到主屏幕」。',
-    offlineHelp:'第一次联网打开后，等页脚显示「可离线阅读」，再断网。生成新导读时需要联网。', installNow:'安装 CiteTok', close:'关闭',
+    offlineHelp:'第一次联网打开后，等菜单显示「可离线阅读」，再断网。生成新导读时需要联网。', installNow:'安装 CiteTok', close:'关闭',
     noStorage:'设备未能保存这次更改。请检查浏览器的存储权限和剩余空间。', missing:'找不到这篇文章', missingDetail:'它可能保存在另一台设备，或已经从本机清除。',
     localUnavailable:'本机文章库无法打开，请检查浏览器的存储权限。', contents:'本文目录', pastEnd:'下一篇文章', about:'关于这篇论文',
-    remove:'从本机移除', confirmRemove:'移除这篇文章及它的本地收藏记录？', stay:'保留', removed:'已从本机移除', nav:'书架导航', count:n => n+' 篇', infoTitle:'CiteTok · 论文书架'
+    remove:'从本机移除', confirmRemove:'移除这篇文章及它的本地收藏记录？', stay:'保留', removed:'已从本机移除', nav:'论文导航', search:'搜索', placeholder:'搜索论文、作者或主题', menu:'CiteTok 菜单',
+    prevPost:'上一篇论文', nextPost:'下一篇论文', noMatches:'没有找到相关论文', tryAnother:'换个关键词，或清空搜索看所有论文。', clear:'清空搜索',
+    noLikes:'还没有喜欢的论文', noSaves:'还没有收藏的论文', count:n => n+' 篇', infoTitle:'CiteTok · 刷论文'
   },
   en: {
-    shelf:'Reading shelf', liked:'Liked', saved:'Bookmarks', add:'Add a paper', feature:'Featured read', more:'More to read', read:'Read article',
-    min:'min read', library:'My library', all:'All articles', lang:'中文', changeLang:'切换为中文', next:'Next read', back:'Back to shelf',
+    shelf:'Discover', liked:'Liked', saved:'Bookmarks', add:'Add a paper', feature:'Featured read', more:'More to read', read:'Read article',
+    min:'min read', library:'My library', all:'All articles', lang:'中文', changeLang:'切换为中文', next:'Next read', back:'Back to feed',
     like:'Like', unlike:'Liked', save:'Bookmark', unsave:'Bookmarked', newText:'My articles', local:'On this device', generated:'DeepSeek reading guide',
     writeFromSource:'Generate a guide from this excerpt', viewExcerpt:'View saved excerpt', source:'Read the paper', original:'Original paper', localSource:'Saved source', emptySaved:'Tap the bookmark on any article to keep it here for later.',
-    emptyLiked:'Tap the heart on an article you enjoy to find it here again.', browse:'Browse the shelf',
+    emptyLiked:'Tap the heart on an article you enjoy to find it here again.', browse:'Discover papers',
     cachePrepare:'Preparing offline library', cacheReady:'Available offline', cacheError:'Offline library not ready', install:'Install on phone',
     installTitle:'Keep CiteTok on your home screen', iphone:'iPhone or iPad', iphoneHelp:'Open this site in Safari, tap Share, then Add to Home Screen.',
     android:'Android', androidHelp:'Open this site in Chrome. Choose Install app or Add to home screen from the menu.',
-    offlineHelp:'On your first visit, stay online until the footer says “Available offline”. Generating a new guide requires internet.',
+    offlineHelp:'On your first visit, stay online until the menu shows “Available offline”. Generating a new guide requires internet.',
     installNow:'Install CiteTok', close:'Close', noStorage:'Your change could not be saved. Check browser storage permissions and available space.',
     missing:'Article not found', missingDetail:'This article may be on another device, or its local copy may have been cleared.',
     localUnavailable:'Your local article library could not be opened. Check browser storage permissions.', contents:'In this article', pastEnd:'Read next', about:'Source paper',
     remove:'Remove from device', confirmRemove:'Remove this article and its library marks from this device?', stay:'Keep article', removed:'Article removed',
-    nav:'Library navigation', count:n=>n+(n===1?' article':' articles'), infoTitle:'CiteTok · Reading shelf'
+    nav:'Feed navigation', search:'Search', placeholder:'Search papers, authors or topics', menu:'CiteTok menu',
+    prevPost:'Previous paper', nextPost:'Next paper', noMatches:'No matching papers', tryAnother:'Try another term or clear the search.', clear:'Clear search',
+    noLikes:'No liked papers yet', noSaves:'No bookmarks yet', count:n=>n+(n===1?' article':' articles'), infoTitle:'CiteTok · Paper feed'
   }
 };
 
 const paths = {
+  shelf:'<path d="m13 2-8 12h6l-1 8 9-13h-6z"/>',
+  up:'<path d="m5 14 7-7 7 7"/>', down:'<path d="m5 10 7 7 7-7"/>',
   liked:'<path d="M20.7 4.8c-2.3-2.2-5.8-1.8-7.7.6l-1 1.2-1-1.2C9.1 3 5.6 2.6 3.3 4.8c-2.4 2.3-2.2 6 .1 8.4L12 21l8.6-7.8c2.3-2.4 2.5-6.1.1-8.4Z"/>',
   saved:'<path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/>',
   add:'<path d="M12 5v14M5 12h14"/>', lang:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
@@ -67,6 +74,13 @@ const builtIn = new Map(ARTICLES.map(p=>[p.id,p]));
 const userArticles = new Map();
 let cacheState = 'cachePrepare', installEvent, timer, lastShelf = 'shelf', previousRoute = '', marks = readMarks();
 const main = $('#main');
+const search = $('#search-input');
+const positions = new Map();
+const positionKey = 'citetok.feed.position.v1';
+let controller = null;
+let visibleIds = [];
+let query = '';
+function positionSlot() { return lastShelf + '\n' + query.trim().toLowerCase(); }
 const libraryDB = new Promise((resolve,reject) => {
   const req = indexedDB.open('citetok.articles.v1',1);
   req.onupgradeneeded = () => req.result.createObjectStore('articles',{keyPath:'id'});
@@ -121,32 +135,82 @@ function markButton(id, mark, label=false) {
   const on=marks[mark].includes(id), txt = mark==='liked'?(on?t('unlike'):t('like')):(on?t('unsave'):t('save'));
   return '<button type="button" class="'+(label?'label-mark':'icon-button')+'" data-mark="'+mark+'" data-id="'+esc(id)+'" aria-pressed="'+on+'" aria-label="'+esc(txt)+'" title="'+esc(txt)+'">'+icon(mark)+(label?'<span>'+esc(txt)+'</span>':'')+'</button>';
 }
-function card(p) {
-  return '<article class="card"><a class="thumb" href="'+readPath(p.id)+'" aria-label="'+esc(p.title)+'">'+cover(p)+'</a><div class="card-note"><span class="small-name">'+esc(shortName(p))+'</span>'+markButton(p.id,'saved')+'</div><h3 lang="'+esc(p.locale)+'"><a href="'+readPath(p.id)+'">'+esc(p.title)+'</a></h3>'+metadata(p)+'</article>';
-}
-function featured(p) {
-  return '<article class="featured"><div class="featured-text"><p class="kicker"><span class="blue-rule"></span>'+t('feature')+' <span class="kicker-div">/</span> '+esc(shortName(p))+'</p><h2><a href="'+readPath(p.id)+'">'+esc(p.title)+'</a></h2><p class="dek">'+esc(p.subtitle)+'</p>'+metadata(p)+'<div class="featured-cta"><a class="primary read" href="'+readPath(p.id)+'">'+icon('book')+t('read')+'</a>'+markButton(p.id,'saved')+'</div></div><a class="hero-art" href="'+readPath(p.id)+'" aria-label="'+esc(p.title)+'">'+cover(p)+'</a></article>';
-}
 function header() {
-  const r=route(); const tab=r.page==='read'?lastShelf:r.page;
+  const r=route();
+  const activeTab=r.page==='read'?lastShelf:r.page;
+  document.body.dataset.mode=r.page==='read'?'reader':'feed';
   document.documentElement.lang=lang==='zh'?'zh-CN':'en';
   document.body.dataset.lang=lang;
   $('#nav').setAttribute('aria-label',t('nav'));
-  $('#nav').innerHTML=['shelf','liked','saved'].map(v=>'<a href="'+tabPath(v)+'"'+(v===tab?' aria-current="page"':'')+'>'+t(v)+'</a>').join('');
-  $('#language-switch').innerHTML=icon('lang')+'<span>'+t('lang')+'</span>'; $('#language-switch').setAttribute('aria-label',t('changeLang'));
+  $('#nav').innerHTML=['shelf','liked','saved'].map(tab => {
+    const current=tab===activeTab?' aria-current="page"':'';
+    return `<a href="${tabPath(tab)}"${current}>${icon(tab)}<span>${t(tab)}</span></a>`;
+  }).join('');
+  const languageButton=icon('lang')+'<span>'+t('lang')+'</span>';
+  for(const button of [$('#language-switch'),$('#mobile-language-switch')]) {
+    button.innerHTML=languageButton;button.setAttribute('aria-label',t('changeLang'));
+  }
   $('#add').innerHTML=icon('add')+'<span>'+t('add')+'</span>';
-  $('#install').innerHTML=icon('download')+t('install');
-  $('#local-state').textContent=t(cacheState); $('#local-state').dataset.ready=String(cacheState==='cacheReady');
-  $('#install-panel .close').innerHTML=icon('close'); $('#install-panel .close').setAttribute('aria-label',t('close'));
+  $('#add').setAttribute('aria-label',t('add'));
+  for(const button of [$('#install'),$('[data-mobile-action="install"]')]) button.innerHTML=icon('download')+'<span>'+t('install')+'</span>';
+  for(const button of document.querySelectorAll('dialog .close')) {
+    button.innerHTML=icon('close');button.setAttribute('aria-label',t('close'));
+  }
+  $('#mobile-menu').setAttribute('aria-label',t('menu'));
+  $('#menu-panel').setAttribute('aria-label',t('menu'));
+  search.placeholder=t('placeholder'); search.setAttribute('aria-label',t('placeholder'));
+  $('#feed-search button').textContent=t('search');
+  for (const button of document.querySelectorAll('[data-step]')) {
+    const prev=button.dataset.step==='prev';
+    button.innerHTML=icon(prev?'up':'down');
+    button.setAttribute('aria-label',t(prev?'prevPost':'nextPost'));
+  }
+  offlineStatus();
 }
-function allIds() { return [...userArticles.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(p=>p.id).concat([...builtIn.keys()]); }
-function shelf(tab) {
-  const ids=tab==='shelf'?allIds():marks[tab].slice().reverse().filter(id=>article(id));
-  const remaining=ids.filter(id=>id!==ARTICLES[0].id);
-  const heading='<div class="section-head"><h1>'+t(tab)+'</h1><span>'+copy[lang].count(ids.length)+'</span></div>';
-  const grid=list=>'<div class="cards">'+list.map(id=>card(article(id))).join('')+'</div>';
-  if(tab==='shelf') return '<div class="shelf">'+heading+featured(article(ARTICLES[0].id))+'<section class="more"><h2>'+t('more')+'</h2>'+grid(remaining)+'</section></div>';
-  return '<div class="shelf collection">'+heading+(ids.length?grid(ids):'<div class="empty">'+icon(tab)+'<p>'+t(tab==='liked'?'emptyLiked':'emptySaved')+'</p><a href="#/" class="text-link">'+t('browse')+'</a></div>')+'</div>';
+function offlineStatus() {
+  for(const el of [$('#local-state'),$('#mobile-state')]) {
+    el.textContent=t(cacheState); el.dataset.ready=String(cacheState==='cacheReady');
+  }
+}
+function allIds() {
+  const local=[...userArticles.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  return local.map(p=>p.id).concat([...builtIn.keys()]);
+}
+function papersForTab(tab) {
+  const ids=tab==='shelf'?allIds():marks[tab].slice().reverse();
+  const list=ids.map(article).filter(Boolean);
+  const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return list;
+  return list.filter(p=>{
+    const paper=builtIn.get(p.id);
+    const text=[p.title,p.paperTitle,p.subtitle,p.topic,p.authors,p.year,
+      paper?.en.title,paper?.zh.title,paper?.en.topic,paper?.zh.topic,
+      ...p.sections.flatMap(section=>[section.heading,...section.paragraphs])].join(' ').toLowerCase();
+    return terms.every(term=>text.includes(term));
+  });
+}
+function showFeed(tab, requestedId) {
+  const papers=papersForTab(tab);
+  visibleIds=papers.map(p=>p.id);
+  const slot=positionSlot();
+  const remembered=positions.get(slot) || (tab==='shelf' && !query && readPref(positionKey));
+  const emptySearch=Boolean(query.trim());
+  controller=renderFeed(main,{
+    papers,lang,marks,initialId:requestedId || remembered,
+    emptyTitle:emptySearch?t('noMatches'):t(tab==='liked'?'noLikes':'noSaves'),
+    emptyText:emptySearch?t('tryAnother'):t(tab==='liked'?'emptyLiked':'emptySaved'),
+    emptyAction:emptySearch?{href:tabPath(tab),label:t('clear')}:{href:'#/',label:t('browse')},
+    onActive(id,index,total) {
+      if(id) {
+        positions.set(slot,id);
+        if(tab==='shelf' && !query) writePref(positionKey,id);
+      }
+      const counter=$('#feed-counter');
+      counter.textContent=total?`${String(index+1).padStart(2,'0')} / ${String(total).padStart(2,'0')}`:'';
+      $('[data-step="prev"]').disabled=index<=0;
+      $('[data-step="next"]').disabled=index<0 || index>=total-1;
+    }
+  });
 }
 function reader(id) {
   const p=article(id);
@@ -162,7 +226,8 @@ function reader(id) {
   const excerpt = stored?.sourceExcerpt
     ? `<details class="source-excerpt"><summary>${t('viewExcerpt')}</summary><p>${esc(stored.sourceExcerpt)}</p></details>` : '';
   return `<article class="reader">
-    <a class="crumb" href="${tabPath(lastShelf)}">${t('back')}</a>
+    <div class="reader-tools"><a class="crumb" href="${tabPath(lastShelf)}">${t('back')}</a>
+      <button class="reader-lang" type="button" aria-label="${t('changeLang')}">${icon('lang')} ${t('lang')}</button></div>
     <div class="reader-top">
       <div class="reader-intro">
         <span class="kicker"><span class="blue-rule"></span>${esc(shortName(p))}</span>
@@ -187,13 +252,24 @@ function reader(id) {
     </div>
   </article>`;
 }
-function render({focus=false}={}) {
-  const r=route(); if(r.page!=='read') lastShelf=r.page;
+function render({focus=false,initialId}={}) {
+  const r=route();
+  controller?.destroy();
+  controller=null;
+  if(r.page!=='read') {
+    if(lastShelf!==r.page) { query='';search.value=''; }
+    lastShelf=r.page;
+  }
   header();
   const p=r.page==='read'?article(r.id):null;
   document.title=p?p.title+' · CiteTok':t('infoTitle');
-  main.innerHTML=r.page==='read'?reader(r.id):shelf(r.page);
-  drawCovers(main);
+  if(r.page==='read') {
+    main.innerHTML=reader(r.id);
+    drawCovers(main);
+    if (p && !positions.has(positionSlot())) positions.set(positionSlot(),r.id);
+  } else {
+    showFeed(r.page,initialId);
+  }
   if(previousRoute!==location.hash) {
     window.scrollTo(0,0);
     if(focus) main.focus({preventScroll:true});
@@ -201,21 +277,62 @@ function render({focus=false}={}) {
   previousRoute=location.hash;
 }
 window.addEventListener('hashchange',()=>render({focus:true}));
-window.addEventListener('storage',e=>{if(e.key===marksKey || e.key===null){marks=readMarks();render();}});
-$('#language-switch').onclick=()=>{
-  lang=lang==='zh'?'en':'zh';writePref(languageKey,lang);
-  const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(null,'',url);render();
+window.addEventListener('storage',e=>{
+  if(e.key!==marksKey && e.key!==null)return;
+  marks=readMarks();
+  if(route().page==='shelf' && controller) controller.updateMarks(marks);
+  else render();
+});
+function switchLanguage() {
+  lang=lang==='zh'?'en':'zh'; writePref(languageKey,lang);
+  const url=new URL(location.href); url.searchParams.set('lang',lang); history.replaceState(null,'',url);
+  render();
+}
+$('#language-switch').onclick=switchLanguage;
+const menu=$('#menu-panel');
+$('#mobile-menu').onclick=()=>menu.showModal();
+menu.onclick=e=>{
+  const action=e.target.closest('[data-mobile-action]')?.dataset.mobileAction;
+  if(action || e.target===menu || e.target.closest('.close'))menu.close();
+  if(action==='language')switchLanguage();
+  if(action==='install')$('#install').click();
 };
+function applySearch() {
+  const value=search.value.trim();
+  if(value===query)return;
+  query=value;
+  render();
+}
+search.oninput=e=>{if(!e.isComposing)applySearch();};
+search.addEventListener('compositionend',applySearch);
+$('#feed-search').onsubmit=e=>{e.preventDefault();applySearch();search.blur();};
+$('.feed-steps').onclick=e=>{
+  const button=e.target.closest('[data-step]');
+  if(button && !button.disabled)controller?.step(button.dataset.step);
+};
+window.addEventListener('keydown',e=>{
+  if(!controller || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector('dialog[open]'))return;
+  if(e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+  const direction={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key];
+  if(direction){e.preventDefault();controller.step(direction);}
+});
 function compose(initialSource) {
   openComposer({lang, initialSource, onSaved:async p=>{
     await storeOp('readwrite',store=>store.add(p));
     userArticles.set(p.id,p);
+    lastShelf='shelf'; query=''; search.value='';
+    positions.set(positionSlot(),p.id);
     location.hash=readPath(p.id);
   }});
 }
 $('#add').onclick=()=>compose();
 $('.skip').onclick=e=>{e.preventDefault(); main.focus();};
 main.onclick=async event=>{
+  if (query && event.target.closest('.feed-empty a')) {
+    event.preventDefault();search.value='';applySearch();return;
+  }
+  const readLink=event.target.closest('.post-open');
+  if (readLink) positions.set(positionSlot(), readLink.closest('.text-post').dataset.id);
   const btn=event.target.closest('button'); if(!btn) return;
   if(btn.dataset.mark) {
     const {mark,id}=btn.dataset; const updated=readMarks();
@@ -223,11 +340,20 @@ main.onclick=async event=>{
     if(!writePref(marksKey,JSON.stringify(updated))){toast(t('noStorage'));return;}
     marks=updated;
     const r=route();
-    if(r.page==='saved'||r.page==='liked') render(); else {
+    if(controller) {
+      if(r.page===mark) {
+        const index=visibleIds.indexOf(id);
+        render({initialId:visibleIds[index+1] || visibleIds[index-1]});
+      } else {
+        controller.updateMarks(marks);
+      }
+    } else {
       const replacement=document.createElement('template');
       replacement.innerHTML=markButton(id,mark,btn.classList.contains('label-mark'));
       const fresh=replacement.content.firstElementChild;btn.replaceWith(fresh);fresh.focus({preventScroll:true});
     }
+  } else if(btn.classList.contains('reader-lang')) {
+    switchLanguage();
   } else if(btn.hasAttribute('data-compose-from')) {
     const source = userArticles.get(route().id);
     if (source?.origin === 'manual') {
@@ -257,6 +383,9 @@ $('#install-panel').onclick=async e=>{
     const prompt=installEvent; installEvent=null; $('#install-panel').close(); await prompt.prompt();
   }
 };
-render();
-storeOp('readonly',s=>s.getAll()).then(rows=>{for(const p of rows)userArticles.set(p.id,p);render();}).catch(()=>toast(t('localUnavailable')));
-prepareOffline().then(ok=>{cacheState=ok?'cacheReady':'cacheError';header();}).catch(()=>{cacheState='cacheError';header();});
+storeOp('readonly',s=>s.getAll())
+  .then(rows=>{for(const p of rows)userArticles.set(p.id,p);})
+  .catch(()=>toast(t('localUnavailable')))
+  .finally(()=>render());
+prepareOffline().then(ok=>{cacheState=ok?'cacheReady':'cacheError';offlineStatus();})
+  .catch(()=>{cacheState='cacheError';offlineStatus();});
