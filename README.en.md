@@ -2,11 +2,17 @@
 
 [简体中文](./README.md) · [English](./README.en.md)
 
-Open directly into a full-screen text post. Swipe up for the next paper or down for the previous one. Tap the heart to like, the star to save, or **Read full article** for the method and evidence. The first four articles cover InfraMind, Kimi K2.5, Avalon-M1 and *On Time, Within Budget*, with English and Chinese editions and links to the original papers.
+Read each guide through its final section in the feed and keep scrolling into the next paper. Tap **Auto-scroll** for hands-free reading, scroll manually to pause, or skip with **Next paper**. The ten starter reports include English and Chinese editions, publication and topic tags, and links to the evidence.
 
 **[Open the English reader](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en)** · [打开中文版](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh)
 
-Search for papers, authors or topics at the top. Open the CiteTok icon on mobile to switch languages. On desktop, scroll or use the up and down arrow keys to move through papers.
+Search by title, author, venue or topic, such as ICML or Agent RL. Open the CiteTok icon on mobile to switch languages or change reading preferences.
+
+## How the shelf refills
+
+With three or fewer unvisited papers left, the online reader queries Crossref for papers with abstracts and DOIs and tries to bring the reserve back to six. Likes and saves steer the topic mix, with room for exploration. New papers open with their publication metadata and original abstract. Reading, scrolling and bookmarking require no model calls. [Crossref metadata](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)
+
+In **Reading preferences**, add your own DeepSeek key. Choose **Generate guide** on a recommendation to read an analysis of its abstract in your selected language. The same call can suggest search terms for related papers. Guides stay on this device. Optional advance preparation requires likes or saves on two distinct papers about a topic. Once enabled, it can make one automatic request per local day in this browser while the app is open, online and has a key. Manual requests are billed separately. Advance preparation is off by default.
 
 ## Install on your phone
 

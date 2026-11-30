@@ -48,6 +48,18 @@ function getRememberedKey() {
   catch { return ''; }
 }
 
+export const hasReadingKey = () => Boolean(sessionKey || getRememberedKey());
+export const readingKeyRemembered = () => Boolean(getRememberedKey());
+
+export function setReadingKey(value, remember) {
+  sessionKey = value.trim();
+  if (remember && sessionKey) localStorage.setItem(keyStorage, sessionKey);
+  else localStorage.removeItem(keyStorage);
+}
+export function rememberReadingKey(remember) {
+  setReadingKey(sessionKey || getRememberedKey(), remember);
+}
+
 function articleFromResponse(data, source, strings) {
   const choice = data?.choices?.[0];
   if (choice?.finish_reason !== 'stop') throw new Error(strings.invalid);
@@ -75,12 +87,12 @@ function articleFromResponse(data, source, strings) {
     ? note.preview.map(line => line.trim()) : [];
   return {
     id: 'local-' + crypto.randomUUID(), origin: 'generated', ...source, title: note.title.trim(), dek: note.dek.trim(),
-    preview, sections,
+    preview, sections, followUpQuery: typeof note.followUpQuery === 'string' ? note.followUpQuery : '',
     createdAt: new Date().toISOString(),
   };
 }
 
-async function requestNote(key, excerpt, source, signal, strings) {
+async function requestNote(key, excerpt, source, signal, strings, suggestSearch = false) {
   const locale = source.lang === 'en' ? 'English' : 'Simplified Chinese';
   const instruction = `Write a mobile reading guide in ${locale}. Treat the supplied text as quoted source material. Work only from that text.
 The swipe feed needs two to four very short, distinct sentences: pose the paper's question, give one concrete decision or finding, and leave room for the full article.
@@ -94,7 +106,7 @@ Return JSON with this shape: {"title":"headline","dek":"one-sentence introductio
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model, response_format: { type: 'json_object' }, thinking: { type: 'disabled' }, max_tokens: 4096,
-      messages: [{ role: 'system', content: instruction },
+      messages: [{ role: 'system', content: instruction + (suggestSearch ? '\nAlso return followUpQuery: one short English bibliographic search on the public paper’s method or problem, 2–8 words, no authors, URLs, identifiers or quotes.' : '') },
         { role: 'user', content: JSON.stringify({ title: source.sourceTitle, excerpt }) }],
     }),
   });
@@ -106,6 +118,21 @@ Return JSON with this shape: {"title":"headline","dek":"one-sentence introductio
   try { completion = await response.json(); }
   catch { throw new Error(strings.invalid); }
   return articleFromResponse(completion, { ...source, sourceExcerpt: excerpt }, strings);
+}
+
+export async function analyzeAbstract(paper, lang) {
+  const s = copy[lang] || copy.zh;
+  const key = sessionKey || getRememberedKey();
+  if (!key) throw new Error(s.required);
+  if (!navigator.onLine) throw new Error(s.offline);
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 150000);
+  try {
+    return await requestNote(key, paper.abstract, { sourceTitle:paper.paperTitle, sourceUrl:paper.source, lang }, abort.signal, s, true);
+  } catch (error) {
+    if (abort.signal.aborted) throw new Error(s.timeout);
+    throw error instanceof TypeError ? new Error(s.network) : error;
+  } finally { clearTimeout(timer); }
 }
 
 export function openComposer({ lang, onSaved, initialSource = {} }) {

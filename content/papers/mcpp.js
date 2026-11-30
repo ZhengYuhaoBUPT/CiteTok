@@ -1,6 +1,9 @@
 export default {
   "id": "mcpp",
   "kind": "mcpp",
+  "shortName": "MCPP",
+  "venue": "arXiv",
+  "tags": ["Agent Planning", "Multi-Agent", "Resource Scheduling"],
   "year": 2026,
   "paperTitle": "On Time, Within Budget: Constraint-Driven Online Resource Allocation for Agentic Workflows",
   "source": "https://arxiv.org/abs/2605.06110v2",

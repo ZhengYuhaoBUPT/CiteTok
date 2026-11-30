@@ -1,6 +1,9 @@
 export default {
   "id": "infra",
   "kind": "infra",
+  "shortName": "InfraMind",
+  "venue": "arXiv",
+  "tags": ["Agent RL", "Multi-Agent", "LLM Inference", "Resource Scheduling"],
   "year": 2026,
   "paperTitle": "InfraMind: Infrastructure-Aware Multi-Agent Orchestration",
   "source": "https://arxiv.org/abs/2606.11440v2",

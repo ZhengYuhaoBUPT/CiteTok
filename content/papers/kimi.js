@@ -1,6 +1,9 @@
 export default {
   "id": "kimi",
   "kind": "kimi",
+  "shortName": "Kimi K2.5",
+  "venue": "arXiv",
+  "tags": ["Agent RL", "Multi-Agent", "Multimodal"],
   "year": 2026,
   "paperTitle": "Kimi K2.5: Visual Agentic Intelligence",
   "source": "https://arxiv.org/abs/2602.02276v2",

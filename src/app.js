@@ -1,11 +1,15 @@
 import { renderFeed } from './feed.js';
 import { ARTICLES } from '../content/index.js';
 import { drawCovers } from './artwork.js';
-import { openComposer } from './deepseek.js';
+import { openComposer, analyzeAbstract, hasReadingKey } from './deepseek.js';
+import { autoPreRead, openReadingSettings } from './reading-settings.js';
+import { savedGuides, guideKey, acquireGuide, finishGuide } from './guide-cache.js';
+import { createDiscovery } from './discovery.js';
 import { prepareOffline } from './offline.js';
 
 const copy = {
   zh: {
+    preferences:'阅读偏好', abstract:'作者摘要', analyze:'用 DeepSeek 生成导读', generating:'正在生成导读…', basedOn:'根据作者摘要生成', elsewhere:'另一页面正在生成这篇导读。', guideReady:'导读已保存，可离线阅读。',
     shelf:'发现', liked:'喜欢', saved:'收藏', add:'添加论文', feature:'本期精读', more:'更多文章', read:'阅读导读',
     min:'分钟阅读', library:'我的书架', all:'全部文章', lang:'English', changeLang:'Switch to English', next:'下一篇', back:'返回文字流',
     like:'点赞', unlike:'已点赞', save:'收藏', unsave:'已收藏', newText:'我的文章', local:'本机文章', generated:'DeepSeek 导读',
@@ -22,6 +26,7 @@ const copy = {
     noLikes:'还没有喜欢的论文', noSaves:'还没有收藏的论文', count:n => n+' 篇', infoTitle:'CiteTok · 刷论文'
   },
   en: {
+    preferences:'Reading preferences', abstract:'Author abstract', analyze:'Generate a guide with DeepSeek', generating:'Preparing guide…', basedOn:'Guide based on the author abstract', elsewhere:'Another tab is generating this guide.', guideReady:'Guide saved for offline reading.',
     shelf:'Discover', liked:'Liked', saved:'Bookmarks', add:'Add a paper', feature:'Featured read', more:'More to read', read:'Read article',
     min:'min read', library:'My library', all:'All articles', lang:'中文', changeLang:'切换为中文', next:'Next read', back:'Back to feed',
     like:'Like', unlike:'Liked', save:'Bookmark', unsave:'Bookmarked', newText:'My articles', local:'On this device', generated:'DeepSeek reading guide',
@@ -77,9 +82,17 @@ const main = $('#main');
 const search = $('#search-input');
 const positions = new Map();
 const positionKey = 'citetok.feed.position.v1';
+const progressKey = 'citetok.feed.offset.v1';
+const guides = new Map(), analyzing = new Set();
+let initialized = false, autoBusy = false;
+const discovery = createDiscovery({
+  seedPapers: ARTICLES, getMarks:readMarks, lookup:id=>article(id),
+  onChange:() => { if (initialized) updateRecommendations(); },
+});
 let controller = null;
 let visibleIds = [];
 let query = '';
+let readingShelf = false, feedLang = lang;
 function positionSlot() { return lastShelf + '\n' + query.trim().toLowerCase(); }
 const libraryDB = new Promise((resolve,reject) => {
   const req = indexedDB.open('citetok.articles.v1',1);
@@ -104,7 +117,9 @@ function toast(message) {
 function route() {
   const h=location.hash.slice(1);
   if(builtIn.has(h)) return {page:'read',id:h};
-  if(h.startsWith('/read/')) return {page:'read',id:h.slice(6)};
+  if(h.startsWith('/read/')) {
+    try { return {page:'read',id:decodeURIComponent(h.slice(6))}; } catch { return {page:'read',id:h.slice(6)}; }
+  }
   const tab=h.slice(1);
   return {page:['liked','saved'].includes(tab)?tab:'shelf'};
 }
@@ -114,6 +129,15 @@ function safeUrl(url) {
 function article(id) {
   const paper=builtIn.get(id);
   if(paper) return {...paper,...paper[lang],locale:lang};
+  const candidate = discovery.list().find(p=>p.id===id);
+  if (candidate) {
+    const note = guides.get(guideKey(id,lang));
+    const sections = note ? note.sections.map(s=>({heading:s.heading,paragraphs:s.body.split(/\n\s*\n/),evidence:s.evidence}))
+      : [{heading:t('abstract'),paragraphs:[candidate.abstract]}];
+    return {...candidate, stage:note?'guide':'abstract', locale:note?lang:candidate.locale,
+      title:note?.title || candidate.paperTitle, subtitle:note?t('basedOn'):'', sections,
+      analyzing:analyzing.has(guideKey(id,lang)), shortName:candidate.venue || 'Crossref'};
+  }
   const p=userArticles.get(id);
   if(!p) return null;
   return {id:p.id, kind:'local', year:new Date(p.createdAt).getFullYear(), paperTitle:p.sourceTitle, source:p.sourceUrl,
@@ -124,7 +148,7 @@ function minutes(p) {
   const text=p.sections.flatMap(s=>[s.heading,...s.paragraphs]).join(' ');
   return Math.max(1,Math.ceil(p.locale==='zh'?Array.from(text).length/430:text.trim().split(/\s+/).length/215));
 }
-const shortName = p => ({infra:'InfraMind',kimi:'Kimi K2.5',avalon:'Avalon-M1',mcpp:'On Time, Within Budget'})[p.kind] || (p.locale==='zh'?'中文':'English');
+const shortName = p => p.shortName || ({infra:'InfraMind',kimi:'Kimi K2.5',avalon:'Avalon-M1',mcpp:'On Time, Within Budget'})[p.kind] || (p.locale==='zh'?'中文':'English');
 const cover = p => '<canvas data-art="'+esc(p.kind)+'" aria-hidden="true"></canvas>';
 const readPath = id => '#/read/'+encodeURIComponent(id);
 const tabPath = tab => tab==='shelf'?'#/':'#/'+tab;
@@ -153,6 +177,7 @@ function header() {
   $('#add').innerHTML=icon('add')+'<span>'+t('add')+'</span>';
   $('#add').setAttribute('aria-label',t('add'));
   for(const button of [$('#install'),$('[data-mobile-action="install"]')]) button.innerHTML=icon('download')+'<span>'+t('install')+'</span>';
+  for(const button of [$('#preferences'),$('[data-mobile-action="preferences"]')]) button.textContent=t('preferences');
   for(const button of document.querySelectorAll('dialog .close')) {
     button.innerHTML=icon('close');button.setAttribute('aria-label',t('close'));
   }
@@ -174,7 +199,7 @@ function offlineStatus() {
 }
 function allIds() {
   const local=[...userArticles.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
-  return local.map(p=>p.id).concat([...builtIn.keys()]);
+  return local.map(p=>p.id).concat([...builtIn.keys()],discovery.list().map(p=>p.id));
 }
 function papersForTab(tab) {
   const ids=tab==='shelf'?allIds():marks[tab].slice().reverse();
@@ -183,7 +208,7 @@ function papersForTab(tab) {
   if (!terms.length) return list;
   return list.filter(p=>{
     const paper=builtIn.get(p.id);
-    const text=[p.title,p.paperTitle,p.subtitle,p.topic,p.authors,p.year,
+    const text=[p.title,p.paperTitle,p.subtitle,p.topic,p.authors,p.year,p.venue,...(p.tags||[]),
       paper?.en.title,paper?.zh.title,paper?.en.topic,paper?.zh.topic,
       ...p.sections.flatMap(section=>[section.heading,...section.paragraphs])].join(' ').toLowerCase();
     return terms.every(term=>text.includes(term));
@@ -194,16 +219,26 @@ function showFeed(tab, requestedId) {
   visibleIds=papers.map(p=>p.id);
   const slot=positionSlot();
   const remembered=positions.get(slot) || (tab==='shelf' && !query && readPref(positionKey));
+  let progress;
+  if (tab==='shelf' && !query) { try {progress=JSON.parse(readPref(progressKey));} catch {} }
+  const startId=requestedId || remembered;
+  readingShelf = tab==='shelf' && !query;
+  feedLang = lang;
   const emptySearch=Boolean(query.trim());
   controller=renderFeed(main,{
-    papers,lang,marks,initialId:requestedId || remembered,
+    papers,lang,marks,initialId:startId,initialOffset:progress?.id===startId && progress.lang===lang ? progress.offset : 0,
+    onAnalyze:id=>generateGuide(id),
     emptyTitle:emptySearch?t('noMatches'):t(tab==='liked'?'noLikes':'noSaves'),
     emptyText:emptySearch?t('tryAnother'):t(tab==='liked'?'emptyLiked':'emptySaved'),
     emptyAction:emptySearch?{href:tabPath(tab),label:t('clear')}:{href:'#/',label:t('browse')},
     onActive(id,index,total) {
       if(id) {
         positions.set(slot,id);
-        if(tab==='shelf' && !query) writePref(positionKey,id);
+        if(tab==='shelf' && !query) {
+          writePref(positionKey,id);
+          discovery.markSeen(id);
+          queueMicrotask(replenish);
+        }
       }
       const counter=$('#feed-counter');
       counter.textContent=total?`${String(index+1).padStart(2,'0')} / ${String(total).padStart(2,'0')}`:'';
@@ -211,6 +246,84 @@ function showFeed(tab, requestedId) {
       $('[data-step="next"]').disabled=index<0 || index>=total-1;
     }
   });
+}
+function saveProgress() {
+  const point = readingShelf && controller?.position();
+  if (point) writePref(progressKey, JSON.stringify({...point,lang:feedLang}));
+}
+window.addEventListener('pagehide',saveProgress);
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) saveProgress();
+  else if (initialized) replenish();
+});
+window.addEventListener('online',()=>{ if (initialized) replenish(); });
+// Retry a depleted shelf even when the reader stays on the last article.
+window.setInterval(replenish,60000);
+
+function updateRecommendations() {
+  if (controller && readingShelf) {
+    const additions = discovery.list().filter(p=>!visibleIds.includes(p.id)).map(p=>article(p.id));
+    if (additions.length) {
+      visibleIds.push(...additions.map(p=>p.id));
+      controller.appendPapers(additions);
+    }
+  }
+  void preRead();
+}
+async function replenish() {
+  if (!initialized || document.hidden || !navigator.onLine || route().page!=='shelf' || query) return;
+  try { await discovery.refill(); } catch { /* The existing shelf remains readable. */ }
+  await preRead();
+}
+function refreshGuide(id) {
+  const r=route(), paper=article(id);
+  if (!paper) return;
+  if (r.page==='read' && r.id===id) render();
+  else controller?.replacePaper(paper);
+}
+async function generateGuide(id, automatic=false) {
+  const candidate=discovery.list().find(p=>p.id===id);
+  if (!candidate) return;
+  const language=lang, key=guideKey(id,language);
+  if (guides.has(key) || analyzing.has(key)) return;
+  if (!hasReadingKey()) {
+    if (!automatic) openReadingSettings(lang,()=>{ if (hasReadingKey()) void generateGuide(id); },{forGuide:true});
+    return;
+  }
+  if (!navigator.onLine) { if (!automatic) toast(t('offlineHelp')); return; }
+  analyzing.add(key);
+  let token, painted=false;
+  try {
+    const claim=await acquireGuide(id,language,automatic);
+    if (claim.cached) { guides.set(key,claim.cached); return; }
+    if (!claim.token) { if(!automatic && claim.busy)toast(t('elsewhere')); return; }
+    token=claim.token;
+    if (automatic && (!autoPreRead() || document.hidden)) return;
+    refreshGuide(id);
+    painted=true;
+    const note=await analyzeAbstract(candidate,language);
+    const row=await finishGuide(id,language,token,note);
+    if (row) {
+      guides.set(key,row);
+      discovery.rememberQuery(candidate,row.followUpQuery);
+      writePref('citetok.guide-update.v1',JSON.stringify([id,language,Date.now()]));
+      if (!automatic) toast(t('guideReady'));
+    }
+    token=null;
+  } catch (error) {
+    if (!automatic) toast(error.message || t('noStorage'));
+  } finally {
+    if (token) await finishGuide(id,language,token,null).catch(()=>{});
+    analyzing.delete(key);
+    if (lang===language && (painted || guides.has(key))) refreshGuide(id);
+  }
+}
+async function preRead() {
+  if (autoBusy || !initialized || document.hidden || !navigator.onLine || !autoPreRead() || !hasReadingKey()) return;
+  const next = discovery.list().find(p=>!discovery.isSeen(p.id) && !guides.has(guideKey(p.id,lang)) && discovery.stronglyFavors(p));
+  if (!next) return;
+  autoBusy=true;
+  try { await generateGuide(next.id,true); } finally { autoBusy=false; }
 }
 function readingSection(section, index, pdf) {
   const paragraphs = section.paragraphs.map(text => `<p>${esc(text)}</p>`).join('');
@@ -252,6 +365,8 @@ function reader(id) {
       <span>${esc(p.authors || t('local'))} · ${esc(p.year)}</span>
       <div>${markButton(id,'liked',true)}${markButton(id,'saved',true)}</div>
     </div>
+    ${(p.venue || p.tags?.length) ? '<div class="reader-tags">'+[p.venue,...(p.tags||[])].filter(Boolean).map(tag=>'<span>'+esc(tag)+'</span>').join('')+'</div>' : ''}
+    ${p.stage==='abstract'?'<button type="button" class="reader-analyze primary" data-analyze '+(p.analyzing?'disabled':'')+'>'+t(p.analyzing?'generating':'analyze')+'</button>':''}
     <div class="prose-layout">
       <details class="toc" ${matchMedia('(min-width:651px)').matches?'open':''}><summary>${t('contents')(p.sections.length)}</summary><div>${contents}</div></details>
       <div class="prose" lang="${p.locale}">${sections}
@@ -267,6 +382,7 @@ function reader(id) {
 }
 function render({focus=false,initialId}={}) {
   const r=route();
+  saveProgress();
   controller?.destroy();
   controller=null;
   if(r.page!=='read') {
@@ -291,6 +407,14 @@ function render({focus=false,initialId}={}) {
 }
 window.addEventListener('hashchange',()=>render({focus:true}));
 window.addEventListener('storage',e=>{
+  if (e.key==='citetok.guide-update.v1' && e.newValue) {
+    savedGuides().then(rows=>{
+      for(const row of rows)guides.set(guideKey(row.id,row.lang),row);
+      const [id,language]=JSON.parse(e.newValue);
+      if(language===lang)refreshGuide(id);
+    }).catch(()=>{});
+    return;
+  }
   if(e.key!==marksKey && e.key!==null)return;
   marks=readMarks();
   if(route().page==='shelf' && controller) controller.updateMarks(marks);
@@ -309,7 +433,9 @@ menu.onclick=e=>{
   if(action || e.target===menu || e.target.closest('.close'))menu.close();
   if(action==='language')switchLanguage();
   if(action==='install')$('#install').click();
+  if(action==='preferences')$('#preferences').click();
 };
+$('#preferences').onclick=()=>openReadingSettings(lang,()=>{ void preRead(); });
 function applySearch() {
   const value=search.value.trim();
   if(value===query)return;
@@ -326,8 +452,7 @@ $('.feed-steps').onclick=e=>{
 window.addEventListener('keydown',e=>{
   if(!controller || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector('dialog[open]'))return;
   if(e.target.closest('input,textarea,select,[contenteditable=true]'))return;
-  const direction={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key];
-  if(direction){e.preventDefault();controller.step(direction);}
+  if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)){e.preventDefault();controller.scrollByKey(e.key);}
 });
 function compose(initialSource) {
   openComposer({lang, initialSource, onSaved:async p=>{
@@ -352,6 +477,7 @@ main.onclick=async event=>{
     updated[mark]=updated[mark].includes(id)?updated[mark].filter(v=>v!==id):[...updated[mark],id];
     if(!writePref(marksKey,JSON.stringify(updated))){toast(t('noStorage'));return;}
     marks=updated;
+    void preRead();
     const r=route();
     if(controller) {
       if(r.page===mark) {
@@ -367,6 +493,8 @@ main.onclick=async event=>{
     }
   } else if(btn.classList.contains('reader-lang')) {
     switchLanguage();
+  } else if(btn.hasAttribute('data-analyze') && route().page==='read') {
+    void generateGuide(route().id);
   } else if(btn.hasAttribute('data-compose-from')) {
     const source = userArticles.get(route().id);
     if (source?.origin === 'manual') {
@@ -397,9 +525,12 @@ $('#install-panel').onclick=async e=>{
     const prompt=installEvent; installEvent=null; $('#install-panel').close(); await prompt.prompt();
   }
 };
-storeOp('readonly',s=>s.getAll())
-  .then(rows=>{for(const p of rows)userArticles.set(p.id,p);})
-  .catch(()=>toast(t('localUnavailable')))
-  .finally(()=>render());
+Promise.allSettled([storeOp('readonly',s=>s.getAll()),savedGuides(),discovery.ready]).then(([personal,notes])=>{
+  if(personal.status==='fulfilled')for(const p of personal.value)userArticles.set(p.id,p);
+  else toast(t('localUnavailable'));
+  if(notes.status==='fulfilled')for(const row of notes.value)guides.set(guideKey(row.id,row.lang),row);
+  initialized=true;
+  render();
+});
 prepareOffline().then(ok=>{cacheState=ok?'cacheReady':'cacheError';offlineStatus();})
   .catch(()=>{cacheState='cacheError';offlineStatus();});

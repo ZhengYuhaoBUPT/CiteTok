@@ -1,15 +1,18 @@
 // Activate a new edition only after every file needed for offline reading is ready.
-const RELEASE = "close-reading-5";
+const RELEASE = "continuous-discovery-6";
 const ROOT = new URL(self.registration.scope);
 const PREFIX = "citetok-shell:" + encodeURIComponent(ROOT.pathname) + ":";
 const CACHE = PREFIX + RELEASE;
 const SHELL = [
   "index.html", "manifest.webmanifest", "open.html", "src/open.js", "src/edition.js",
   "src/app.js", "src/feed.js", "src/artwork.js", "src/deepseek.js", "src/offline.js",
+  "src/discovery.js", "src/guide-cache.js", "src/reading-settings.js",
   "assets/styles/reader.css", "assets/styles/feed.css", "assets/styles/composer.css",
   "assets/icons/icon.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/apple-180.png",
   "content/index.js", "content/papers/infra.js", "content/papers/kimi.js",
   "content/papers/avalon.js", "content/papers/mcpp.js",
+  "content/papers/search-r1.js", "content/papers/lats.js", "content/papers/react.js",
+  "content/papers/reflexion.js", "content/papers/spec-decoding.js", "content/papers/adaptive-spec.js",
 ].map((file) => new URL(file, ROOT).href);
 const INDEX = SHELL[0];
 const OPEN = new URL("open.html", ROOT);

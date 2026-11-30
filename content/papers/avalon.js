@@ -1,6 +1,9 @@
 export default {
   "id": "avalon",
   "kind": "avalon",
+  "shortName": "Avalon-M1",
+  "venue": "Technical report",
+  "tags": ["Agent RL", "Multi-Agent", "Credit Assignment"],
   "year": 2026,
   "paperTitle": "Avalon-M1: Reinforcement Learning from Collective Rewards",
   "source": "https://www.gr.inc/avalonm1.pdf",
