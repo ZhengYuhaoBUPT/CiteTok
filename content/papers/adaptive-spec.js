@@ -1,6 +1,10 @@
 export default {
   "id": "adaptive-spec",
   "kind": "adaptive-spec",
+  "longReadEvidence": [
+    {"page": 6, "locator": "Section 3.3 · Asynchronous training", "note": "The inference replicas send accepted and rejected branches to a distributed buffer. A separate learner periodically returns new draft weights. Allowing the serving weights to lag keeps the learner off the request's critical path."},
+    {"page": 6, "locator": "Section 4.1 · Online traffic simulation", "note": "The authors feed 40,000 prompts from five domains sequentially to simulate incoming traffic. They use the verifier's outcomes rather than ground-truth assistant answers. This experiment studies adaptation on a replayed stream of requests."}
+  ],
   "year": 2026,
   "paperTitle": "When RL Meets Adaptive Speculative Training: A Unified Training-Serving System",
   "shortName": "Aurora",

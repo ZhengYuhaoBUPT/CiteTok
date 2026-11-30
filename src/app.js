@@ -4,8 +4,9 @@ import { drawCovers } from './artwork.js';
 import { openComposer, analyzeAbstract, hasReadingKey } from './deepseek.js';
 import { autoPreRead, openReadingSettings } from './reading-settings.js';
 import { openPaperChat, closePaperChat } from './paper-chat.js';
+import { mountLongRead } from './long-read.js';
 import { clearPaperChat } from './paper-chat-service.js';
-import { savedGuides, guideKey, acquireGuide, finishGuide } from './guide-cache.js';
+import { savedGuides, getSavedGuide, guideKey, acquireGuide, finishGuide } from './guide-cache.js';
 import { createDiscovery } from './discovery.js';
 import { prepareOffline } from './offline.js';
 
@@ -90,6 +91,7 @@ const readingOffsets = new Map();
 const positionKey = 'citetok.feed.position.v1';
 const progressKey = 'citetok.feed.offset.v1';
 const guides = new Map(), analyzing = new Set();
+let unmountLongRead;
 let initialized = false, autoBusy = false;
 const discovery = createDiscovery({
   seedPapers: ARTICLES, getMarks:readMarks, lookup:id=>article(id),
@@ -155,6 +157,17 @@ function minutes(p) {
   const text=p.sections.flatMap(s=>[s.heading,...s.paragraphs]).join(' ');
   return Math.max(1,Math.ceil(p.locale==='zh'?Array.from(text).length/430:text.trim().split(/\s+/).length/215));
 }
+function withSavedLongRead(p) {
+  if (!p?.longReadEvidence) return p;
+  const row = guides.get(guideKey('longread-v1/'+p.id,lang));
+  if (!row?.sections.length) return p;
+  const more = row.sections.map((s,i)=>({
+    generated:true,
+    heading: i===0 ? [(lang==='zh'?'长版导读':'Long read'),s.heading].filter(Boolean).join(' · ') : s.heading,
+    paragraphs: s.body.split(/\n\s*\n/),
+  }));
+  return {...p, sections:[...p.sections,...more]};
+}
 const shortName = p => p.shortName || ({infra:'InfraMind',kimi:'Kimi K2.5',avalon:'Avalon-M1',mcpp:'On Time, Within Budget'})[p.kind] || (p.locale==='zh'?'中文':'English');
 const cover = p => '<canvas data-art="'+esc(p.kind)+'" aria-hidden="true"></canvas>';
 const readPath = id => '#/read/'+encodeURIComponent(id);
@@ -216,7 +229,7 @@ function allIds() {
 }
 function papersForTab(tab) {
   const ids=tab==='shelf'?allIds():marks[tab].slice().reverse();
-  const list=ids.map(article).filter(Boolean);
+  const list=ids.map(article).filter(Boolean).map(withSavedLongRead);
   const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return list;
   return list.filter(p=>{
@@ -385,6 +398,7 @@ function reader(id) {
     </div>
     ${(p.venue || p.tags?.length) ? '<div class="reader-tags">'+[p.venue,...(p.tags||[])].filter(Boolean).map(tag=>'<span>'+esc(tag)+'</span>').join('')+'</div>' : ''}
     ${p.stage==='abstract'?'<button type="button" class="reader-analyze primary" data-analyze '+(p.analyzing?'disabled':'')+'>'+t(p.analyzing?'generating':'analyze')+'</button>':''}
+    ${p.longReadEvidence?'<div data-long-read></div>':''}
     <div class="prose-layout">
       <details class="toc" ${matchMedia('(min-width:651px)').matches?'open':''}><summary>${t('contents')(p.sections.length)}</summary><div>${contents}</div></details>
       <div class="prose" lang="${p.locale}">${sections}
@@ -400,6 +414,8 @@ function reader(id) {
 }
 function render({focus=false,initialId}={}) {
   const r=route();
+  unmountLongRead?.();
+  unmountLongRead=undefined;
   saveProgress();
   controller?.destroy();
   controller=null;
@@ -413,6 +429,15 @@ function render({focus=false,initialId}={}) {
   if(r.page==='read') {
     main.innerHTML=reader(r.id);
     drawCovers(main);
+    if (p?.longReadEvidence) {
+      const language=lang;
+      unmountLongRead=mountLongRead(main.querySelector('[data-long-read]'),p,language,{
+        configure:onReturn=>openReadingSettings(language,undefined,{
+          forLongRead:true, onClose:()=>{ if (route().id===p.id && lang===language) onReturn(); }
+        }),
+        onSaved:row=>guides.set(guideKey(row.id,row.lang),row),
+      });
+    }
     if (p && !positions.has(positionSlot())) positions.set(positionSlot(),r.id);
   } else {
     showFeed(r.page,initialId);
@@ -428,6 +453,21 @@ window.addEventListener('hashchange',()=>{
   render({focus:true});
 });
 window.addEventListener('storage',e=>{
+  if (e.key==='citetok.long-read.update.v1' && e.newValue) {
+    let change;
+    try { change=JSON.parse(e.newValue); } catch { return; }
+    if (!Array.isArray(change)) return;
+    const [id,language,complete]=change;
+    if (!complete || typeof id!=='string' || !id.startsWith('longread-v1/')) return;
+    const paperId=id.slice('longread-v1/'.length);
+    if (!builtIn.get(paperId)?.longReadEvidence || !validLang(language)) return;
+    getSavedGuide(id,language).then(row=>{
+      if (!row) return;
+      guides.set(guideKey(id,language),row);
+      if (controller && language===lang) controller.replacePaper(withSavedLongRead(article(paperId)));
+    }).catch(()=>{});
+    return;
+  }
   if (e.key==='citetok.guide-update.v1' && e.newValue) {
     savedGuides().then(rows=>{
       for(const row of rows)guides.set(guideKey(row.id,row.lang),row);
@@ -520,7 +560,7 @@ main.onclick=async event=>{
     switchLanguage();
   } else if(btn.hasAttribute('data-open-paper-chat')) {
     const {id} = route();
-    const paper = article(id), language = lang;
+    const paper = withSavedLongRead(article(id)), language = lang;
     if (paper) openPaperChat({
       paper, lang:language,
       onSettings:onReturn=>openReadingSettings(language, undefined, {

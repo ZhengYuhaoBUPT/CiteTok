@@ -92,7 +92,7 @@ function articleFromResponse(data, source, strings) {
   };
 }
 
-async function fetchCompletion(key, payload, signal, strings) {
+async function postCompletion(key, payload, signal, strings) {
   const response = await fetch(endpoint, {
     method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer', signal,
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
@@ -102,6 +102,10 @@ async function fetchCompletion(key, payload, signal, strings) {
     const reason = { 401: strings.auth, 402: strings.credit, 403: strings.auth, 429: strings.busy }[response.status];
     throw new Error(reason || (response.status >= 500 ? strings.unavailable : strings.rejected + ' (' + response.status + ').'));
   }
+  return response;
+}
+
+async function readCompletion(response, signal, strings) {
   try { return await response.json(); }
   catch (error) {
     if (signal.aborted) throw error;
@@ -109,19 +113,22 @@ async function fetchCompletion(key, payload, signal, strings) {
   }
 }
 
-export async function requestReadingAnswer(messages, lang, signal) {
+export async function requestReadingAnswer(messages, lang, signal, { readStream } = {}) {
   const en = lang === 'en';
   const strings = { ...(en ? copy.en : copy.zh), invalid: en ? 'DeepSeek returned an incomplete answer. Please try again.' : 'DeepSeek 返回的回答不完整，请重试。' };
   const key = sessionKey || getRememberedKey();
   if (!key) throw new Error(en ? 'Add your DeepSeek key in reading preferences first.' : '请先在阅读偏好中添加 DeepSeek 密钥。');
-  if (navigator.onLine === false) throw new Error(en ? 'Connect to the internet to send your question.' : '联网后即可发送问题。');
+  if (navigator.onLine === false) throw new Error(readStream ? strings.offline : (en ? 'Connect to the internet to send your question.' : '联网后即可发送问题。'));
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   const request = new AbortController();
   const cancel = () => request.abort();
-  if (signal?.aborted) cancel();
   signal?.addEventListener('abort', cancel, { once: true });
-  const timer = setTimeout(cancel, 120000);
+  const timer = setTimeout(cancel, readStream ? 150000 : 120000);
   try {
-    const data = await fetchCompletion(key, { messages, max_tokens: 2048 }, request.signal, strings);
+    const payload = readStream ? { messages, max_tokens: 4096, stream:true } : { messages, max_tokens: 2048 };
+    const response = await postCompletion(key, payload, request.signal, strings);
+    if (readStream) return await readStream(response, request.signal);
+    const data = await readCompletion(response, request.signal, strings);
     const choice = data?.choices?.[0];
     if (choice?.finish_reason !== 'stop' || typeof choice.message?.content !== 'string' || !choice.message.content.trim()) {
       throw new Error(strings.invalid);
@@ -129,7 +136,7 @@ export async function requestReadingAnswer(messages, lang, signal) {
     return choice.message.content.trim();
   } catch (error) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    if (request.signal.aborted) throw new Error(en ? 'DeepSeek took too long to answer. Try again.' : 'DeepSeek 响应超时，请重试。');
+    if (request.signal.aborted) throw new Error(en ? 'DeepSeek took too long to respond. Try again.' : 'DeepSeek 响应超时，请重试。');
     throw error instanceof TypeError ? new Error(strings.network) : error;
   } finally {
     clearTimeout(timer);
@@ -146,11 +153,12 @@ Read an experiment as a comparison: identify the dataset or setting, comparator,
 When the excerpt provides methods and evidence, use roughly four to six sections with concrete headings and short paragraphs. When it only provides an abstract or a fragment, write a proportionately shorter guide, describe reported results as the authors' claims, and identify one useful missing detail to check in the full paper. Never invent a baseline, result, ablation, quotation, page, figure or limitation.
 For a section supported by an identifiable passage, include one brief verbatim phrase from the excerpt in its original language as evidence. Otherwise omit evidence. Make every section advance the explanation.
 Return JSON with this shape: {"title":"headline","dek":"one-sentence introduction","preview":["brief feed sentence","brief feed sentence"],"sections":[{"heading":"specific heading","body":"plain text with paragraphs separated by blank lines","evidence":"short exact source phrase if available"}]}. No Markdown or HTML.`;
-  const completion = await fetchCompletion(key, {
+  const response = await postCompletion(key, {
     response_format: { type: 'json_object' }, max_tokens: 4096,
     messages: [{ role: 'system', content: instruction + (suggestSearch ? '\nAlso return followUpQuery: one short English bibliographic search on the public paper’s method or problem, 2–8 words, no authors, URLs, identifiers or quotes.' : '') },
       { role: 'user', content: JSON.stringify({ title: source.sourceTitle, excerpt }) }],
   }, signal, strings);
+  const completion = await readCompletion(response, signal, strings);
   return articleFromResponse(completion, { ...source, sourceExcerpt: excerpt }, strings);
 }
 

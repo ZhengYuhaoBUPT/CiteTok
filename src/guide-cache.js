@@ -27,6 +27,12 @@ export async function savedGuides() {
   const rows = await transaction('readonly', s => readRequest(s.getAll()));
   return rows.filter(row => row.type === 'guide');
 }
+export function getSavedGuide(id, lang) {
+  return transaction('readonly', async store => {
+    const row = await readRequest(store.get(keyFor(id, lang)));
+    return row?.type === 'guide' ? row : null;
+  });
+}
 export async function acquireGuide(id, lang, automatic) {
   return transaction('readwrite', async store => {
     const key = keyFor(id, lang);

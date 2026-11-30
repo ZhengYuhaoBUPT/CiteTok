@@ -10,6 +10,8 @@
 
 Start with ten guides in English and Chinese. Each paper fills the screen and its text scrolls at reading pace. Tap to pause, drag the progress bar to reread a passage, or swipe up for another paper. **Read article** opens the full guide with a table of contents and links to the relevant PDF pages.
 
+The first four papers include longer editorial guides. For any of the other six, open **Read article → Generate long read** to expand the brief with your own DeepSeek key. You can start reading as the text arrives. The model draws on the brief and CiteTok’s page-referenced research notes. The completed guide is saved by paper and language for offline reading. Likes and bookmarks do not trigger this request. [Try Search-R1](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/search-r1)
+
 | Paper | A question to follow |
 | --- | --- |
 | [Avalon-M1](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/avalon) | A teammate catches a bug in an optical design. How does it learn from a reward given to the whole team? |

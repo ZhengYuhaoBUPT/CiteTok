@@ -1,6 +1,10 @@
 export default {
   "id": "lats",
   "kind": "lats",
+  "longReadEvidence": [
+    {"page": 5, "locator": "Figure 2 · Tree search", "note": "Selection reuses tree statistics via UCT. Expansion asks the environment for feedback on sampled actions. A failed trajectory can supply a reflection as context for a later attempt."},
+    {"page": 9, "locator": "Table 10 and limitations", "note": "At a budget of 10 trajectories on HotPotQA, RAP and LATS both score 0.44. The reported mean node counts upon success are 31.53 and 28.42 respectively. These counts measure search work on successful runs. The authors also identify the need to revisit earlier environment states as a deployment limitation."}
+  ],
   "year": 2024,
   "paperTitle": "Language Agent Tree Search Unifies Reasoning, Acting, and Planning in Language Models",
   "shortName": "LATS",

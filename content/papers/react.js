@@ -1,6 +1,10 @@
 export default {
   "id": "react",
   "kind": "react",
+  "longReadEvidence": [
+    {"page": 4, "locator": "Section 3.1 · Wikipedia actions", "note": "Search attempts to open an entity and can suggest five related entities when the name misses. Lookup advances to the next sentence containing a keyword on the current page. Finish submits the answer. Choosing between a new entity and a keyword lookup changes what the agent can observe."},
+    {"page": 17, "locator": "Appendix C · HotpotQA prompt example", "note": "In the Colorado orogeny example, a lookup identifies the High Plains. An initial search for that name returns an ambiguity, so the next thought chooses the US-specific entity. This is an example provided in the prompt, not independent test evidence."}
+  ],
   "year": 2023,
   "paperTitle": "ReAct: Synergizing Reasoning and Acting in Language Models",
   "shortName": "ReAct",

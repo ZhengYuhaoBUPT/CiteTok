@@ -1,6 +1,10 @@
 export default {
   "id": "spec-decoding",
   "kind": "spec-decoding",
+  "longReadEvidence": [
+    {"page": 3, "locator": "Algorithm 1 · First rejected token", "note": "At the first rejection the verifier discards later draft guesses and samples a replacement from the normalized positive part of target probability minus draft probability. If every guess is accepted, the target distribution already computed for the next position provides one additional token."},
+    {"page": 3, "locator": "Equation 1 · Tokens per target call", "note": "Under the simplifying assumption of independent, identically distributed acceptance rates with mean alpha, the expected tokens produced in one call are 1 + alpha + ... + alpha^gamma. This counts tokens per target call. Wall-clock speed also depends on the drafting and verification costs."}
+  ],
   "year": 2023,
   "paperTitle": "Fast Inference from Transformers via Speculative Decoding",
   "shortName": "Speculative Decoding",

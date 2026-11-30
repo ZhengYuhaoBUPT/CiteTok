@@ -1,6 +1,10 @@
 export default {
   "id": "search-r1",
   "kind": "search-r1",
+  "longReadEvidence": [
+    {"page": 16, "locator": "Appendix B · Training and retrieval settings", "note": "The default run sets the action budget to four, retrieves three passages per search, and scores the final answer by exact match. This limits the length of an interaction even when the model would issue more queries."},
+    {"page": 8, "locator": "Table 3 · PPO and GRPO", "note": "Across seven QA datasets the 7B base model averages 0.431 with PPO and 0.350 with GRPO. For the 7B instruction-tuned model the corresponding means are 0.385 and 0.396. Keep the starting checkpoint fixed when interpreting the optimizer comparison."}
+  ],
   "year": 2025,
   "paperTitle": "Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning",
   "shortName": "Search-R1",

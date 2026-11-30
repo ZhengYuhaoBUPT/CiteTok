@@ -1,6 +1,10 @@
 export default {
   "id": "reflexion",
   "kind": "reflexion",
+  "longReadEvidence": [
+    {"page": 8, "locator": "Table 2 · Internal tests", "note": "An incorrect program that passes its own tests can stop the loop prematurely. A correct program rejected by a bad internal test can still be reconsidered later. This asymmetry explains why the quality of the evaluator matters."},
+    {"page": 8, "locator": "Table 3 · HumanEval Rust ablation", "note": "On the 50 hardest Rust problems used for this ablation, GPT-4 scores 0.60 pass@1. With test generation alone the score is 0.60, with reflection alone 0.52, and with both 0.68. These are results on that subset."}
+  ],
   "year": 2023,
   "paperTitle": "Reflexion: Language Agents with Verbal Reinforcement Learning",
   "shortName": "Reflexion",
