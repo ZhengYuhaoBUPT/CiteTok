@@ -4,7 +4,7 @@
 <p align="center"><a href="./README.md">简体中文</a> · <strong>English</strong></p>
 <p align="center"><strong><a href="https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en">Open the reader ↗</a></strong> &nbsp; · &nbsp; <a href="https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/avalon">Try Avalon-M1</a></p>
 
-[![Avalon-M1 in the scrolling paper feed on the left and the full reader with a paper chat button on the right.](./docs/images/reader-en.png)](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/avalon)
+[![Avalon-M1 in the scrolling paper feed on the left and the full reader with a paper chat button on the right.](./docs/images/reader-en-1278.png)](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en#/read/avalon)
 
 ## Find a paper worth slowing down for
 

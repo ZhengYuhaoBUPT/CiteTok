@@ -4,7 +4,7 @@
 <p align="center"><strong>简体中文</strong> · <a href="./README.en.md" lang="en">English</a></p>
 <p align="center"><strong><a href="https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh">打开阅读器 ↗</a></strong>　·　<a href="https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh#/read/avalon">试读 Avalon-M1</a></p>
 
-[![左侧在文字流中浏览 Avalon-M1，右侧的精读页显示附录 E 的原文页码和「问这篇论文」入口。](./docs/images/reader-zh.png)](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh#/read/avalon)
+[![左侧在文字流中浏览 Avalon-M1，右侧的精读页显示附录 E 的原文页码和「问这篇论文」入口。](./docs/images/reader-zh-1278.png)](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh#/read/avalon)
 
 ## 先挑一篇读
 
