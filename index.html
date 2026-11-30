@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101314" media="(max-width: 699px)">
+  <meta name="theme-color" content="#f5f4ee">
+  <meta name="description" content="CiteTok 把研究论文讲成可以滑着看、也可以听的中文短讲。">
+  <title>CiteTok · 论文短讲</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./data.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body data-view="feed">
+  <a class="skip-link" href="#main">跳至内容</a>
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="identity">
+        <img src="./icon.svg" class="brand-icon" width="34" height="34" alt="">
+        <h1 class="brand">CiteTok</h1>
+        <span class="brand-caption">论文短讲</span>
+      </div>
+      <nav id="tabs" class="tabs" aria-label="内容分类">
+        <button type="button" data-view="feed">发现</button>
+        <button type="button" data-view="liked">点赞</button>
+        <button type="button" data-view="saved">收藏</button>
+      </nav>
+      <div class="page-controls" aria-label="短讲切换">
+        <output id="position" aria-label="当前短讲序号"></output>
+        <button type="button" data-nav="prev" aria-label="上一条" title="上一条">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+        </button>
+        <button type="button" data-nav="next" aria-label="下一条" title="下一条">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="workspace">
+      <aside class="playlist desktop-panel" aria-labelledby="playlist-heading">
+        <h2 class="panel-label" id="playlist-heading">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h16M3 12h11M3 18h7m6-7 5 3.5-5 3.5z"/></svg>
+          播放列表
+        </h2>
+        <div id="index-list"></div>
+      </aside>
+      <section id="feed" aria-label="论文短讲，向上滑动切换" tabindex="0"></section>
+      <aside class="paper-aside desktop-panel" aria-labelledby="notes-heading">
+        <h2 class="panel-label" id="notes-heading">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zm3 0v16m3-11h5m-5 4h4"/></svg>
+          论文笔记
+        </h2>
+        <div id="details"></div>
+      </aside>
+    </div>
+    <section id="library" aria-label="我的论文" hidden></section>
+  </main>
+  <dialog id="paper-dialog" aria-label="论文笔记">
+    <div class="dialog-bar">
+      <strong>论文笔记</strong>
+      <button type="button" data-close aria-label="关闭论文笔记">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript>请启用 JavaScript 以播放短讲和保存论文。</noscript>
+</body>
+</html>
