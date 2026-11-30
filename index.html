@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1e1f21">
-  <meta name="description" content="CiteTok 双语论文文字流。上下滑动连读论文导读，按兴趣发现新论文。">
+  <meta name="description" content="CiteTok 双语论文文字流。每屏一篇，正文自动滚动，上下滑动切换论文。">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.deepseek.com https://api.crossref.org; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
   <title>CiteTok · 刷论文</title>
   <link rel="manifest" href="./manifest.webmanifest">
@@ -40,12 +40,17 @@
         <span id="feed-counter" aria-live="off"></span>
       </div>
       <main id="main" tabindex="-1"></main>
+      <div id="feed-playback"></div>
       <div class="feed-steps"><button type="button" data-step="prev"></button><button type="button" data-step="next"></button></div>
     </div>
   </div>
   <dialog id="menu-panel"><div class="install-inner">
     <button class="icon-button close" type="button"></button>
     <h2>CiteTok</h2>
+    <button type="button" data-mobile-action="shelf"></button>
+    <button type="button" data-mobile-action="liked"></button>
+    <button type="button" data-mobile-action="saved"></button>
+    <button type="button" data-mobile-action="add"></button>
     <button type="button" data-mobile-action="preferences"></button>
     <button id="mobile-language-switch" type="button" data-mobile-action="language"></button>
     <button type="button" data-mobile-action="install"></button>

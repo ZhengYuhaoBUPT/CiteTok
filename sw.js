@@ -1,5 +1,5 @@
 // Activate a new edition only after every file needed for offline reading is ready.
-const RELEASE = "continuous-discovery-6";
+const RELEASE = "paper-player-7";
 const ROOT = new URL(self.registration.scope);
 const PREFIX = "citetok-shell:" + encodeURIComponent(ROOT.pathname) + ":";
 const CACHE = PREFIX + RELEASE;

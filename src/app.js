@@ -81,6 +81,7 @@ let cacheState = 'cachePrepare', installEvent, timer, lastShelf = 'shelf', previ
 const main = $('#main');
 const search = $('#search-input');
 const positions = new Map();
+const readingOffsets = new Map();
 const positionKey = 'citetok.feed.position.v1';
 const progressKey = 'citetok.feed.offset.v1';
 const guides = new Map(), analyzing = new Set();
@@ -92,7 +93,7 @@ const discovery = createDiscovery({
 let controller = null;
 let visibleIds = [];
 let query = '';
-let readingShelf = false, feedLang = lang;
+let readingShelf = false, feedLang = lang, feedSlot = '';
 function positionSlot() { return lastShelf + '\n' + query.trim().toLowerCase(); }
 const libraryDB = new Promise((resolve,reject) => {
   const req = indexedDB.open('citetok.articles.v1',1);
@@ -176,6 +177,12 @@ function header() {
   }
   $('#add').innerHTML=icon('add')+'<span>'+t('add')+'</span>';
   $('#add').setAttribute('aria-label',t('add'));
+  for (const tab of ['shelf','liked','saved','add']) {
+    const button=$('[data-mobile-action="'+tab+'"]');
+    button.innerHTML=icon(tab)+'<span>'+t(tab)+'</span>';
+    if (tab===activeTab) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  }
   for(const button of [$('#install'),$('[data-mobile-action="install"]')]) button.innerHTML=icon('download')+'<span>'+t('install')+'</span>';
   for(const button of [$('#preferences'),$('[data-mobile-action="preferences"]')]) button.textContent=t('preferences');
   for(const button of document.querySelectorAll('dialog .close')) {
@@ -219,8 +226,9 @@ function showFeed(tab, requestedId) {
   visibleIds=papers.map(p=>p.id);
   const slot=positionSlot();
   const remembered=positions.get(slot) || (tab==='shelf' && !query && readPref(positionKey));
-  let progress;
-  if (tab==='shelf' && !query) { try {progress=JSON.parse(readPref(progressKey));} catch {} }
+  feedSlot=lang+'\n'+slot;
+  let progress=readingOffsets.get(feedSlot);
+  if (!progress && tab==='shelf' && !query) { try {progress=JSON.parse(readPref(progressKey));} catch {} }
   const startId=requestedId || remembered;
   readingShelf = tab==='shelf' && !query;
   feedLang = lang;
@@ -248,8 +256,11 @@ function showFeed(tab, requestedId) {
   });
 }
 function saveProgress() {
-  const point = readingShelf && controller?.position();
-  if (point) writePref(progressKey, JSON.stringify({...point,lang:feedLang}));
+  const point = controller?.position();
+  if (!point) return;
+  const progress = {...point, lang:feedLang};
+  readingOffsets.set(feedSlot,progress);
+  if (readingShelf) writePref(progressKey,JSON.stringify(progress));
 }
 window.addEventListener('pagehide',saveProgress);
 document.addEventListener('visibilitychange',()=>{
@@ -434,6 +445,8 @@ menu.onclick=e=>{
   if(action==='language')switchLanguage();
   if(action==='install')$('#install').click();
   if(action==='preferences')$('#preferences').click();
+  if(action==='add')$('#add').click();
+  if(['shelf','liked','saved'].includes(action))location.hash=tabPath(action);
 };
 $('#preferences').onclick=()=>openReadingSettings(lang,()=>{ void preRead(); });
 function applySearch() {
@@ -452,7 +465,8 @@ $('.feed-steps').onclick=e=>{
 window.addEventListener('keydown',e=>{
   if(!controller || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector('dialog[open]'))return;
   if(e.target.closest('input,textarea,select,[contenteditable=true]'))return;
-  if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)){e.preventDefault();controller.scrollByKey(e.key);}
+  if(e.key===' ' && e.target.closest('a,button,summary'))return;
+  if(controller.scrollByKey(e.key))e.preventDefault();
 });
 function compose(initialSource) {
   openComposer({lang, initialSource, onSaved:async p=>{

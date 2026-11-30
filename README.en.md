@@ -2,11 +2,11 @@
 
 [简体中文](./README.md) · [English](./README.en.md)
 
-Read each guide through its final section in the feed and keep scrolling into the next paper. Tap **Auto-scroll** for hands-free reading, scroll manually to pause, or skip with **Next paper**. The ten starter reports include English and Chinese editions, publication and topic tags, and links to the evidence.
+Each paper fills one screen. Its text moves slowly upward while the reading controls stay in place. Tap the text to pause or resume, or drag the bottom slider to revisit a passage. Swipe up for the next paper and down for the previous one. **Read article** opens the full reader with a table of contents. The ten starter reports include English and Chinese editions, publication and topic tags, and links to the evidence. After the first online load, they are available offline.
 
 **[Open the English reader](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=en)** · [打开中文版](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh)
 
-Search by title, author, venue or topic, such as ICML or Agent RL. Open the CiteTok icon on mobile to switch languages or change reading preferences.
+Search by title, author, venue or topic, such as ICML or Agent RL. The CiteTok icon on mobile opens likes, bookmarks, importing, languages and reading preferences. With reduced motion enabled on your device, the text starts paused.
 
 ## How the shelf refills
 
