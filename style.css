@@ -54,6 +54,14 @@ body[data-view="feed"] .tabs [data-view="feed"],
 body[data-view="saved"] .tabs [data-view="saved"],
 body[data-view="liked"] .tabs [data-view="liked"] { background: var(--ink); color: white; }
 .page-controls { justify-self: end; gap: 5px; }
+.mast-tools { display: flex; align-items: center; justify-self: end; gap: 16px; }
+#language-switch {
+  display: inline-flex; gap: 6px; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: transparent;
+  font-size: 13px; font-weight: 600; min-height: 34px; padding: 5px 10px; white-space: nowrap;
+}
+#language-switch:hover { background: #e9ebe3; }
+#language-switch svg { width: 15px; height: 15px; }
 .page-controls button, .dialog-bar button {
   width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line);
   border-radius: 50%; color: var(--ink); background: transparent;
@@ -248,6 +256,9 @@ noscript { display: block; padding: 15px; text-align: center; }
   body[data-view="liked"] .tabs [data-view="liked"],
   body[data-view="saved"] .tabs [data-view="saved"] { background: var(--accent); color: #1c2b10; }
   .page-controls { gap: 0; }
+  .mast-tools { gap: 4px; }
+  #language-switch { min-height: 38px; padding: 5px 9px; border-color: #454b48; }
+  #language-switch:hover { background: #323934; }
   .page-controls button { border: 0; width: 31px; height: 34px; color: #eff4ea; }
   .page-controls button:hover:enabled { background: #353b37; }
   #position { display: none; }
@@ -279,9 +290,21 @@ noscript { display: block; padding: 15px; text-align: center; }
   #toast { bottom: calc(58px + env(safe-area-inset-bottom)); }
 }
 
+@media (max-width: 470px) {
+  .masthead { position: relative; z-index: 5; }
+  .page-controls {
+    position: absolute; right: max(9px, env(safe-area-inset-right)); top: calc(100% + 9px);
+    padding: 0 2px; border: 1px solid #ffffff46; border-radius: 999px; background: #0a101bd9;
+  }
+  .page-controls button { width: 34px; height: 34px; }
+  .reel-top { right: calc(86px + env(safe-area-inset-right)); }
+  html:lang(en) .reel-title { line-height: 1.13; }
+  html:lang(en) .caption { line-height: 1.42; }
+}
 @media (max-width: 345px) {
-  .tabs button { padding: 5px 8px; }
-  .page-controls button { width: 27px; }
+  .tabs button { padding: 5px 7px; }
+  .brand-icon { width: 21px; height: 21px; }
+  #language-switch { gap: 4px; padding-inline: 7px; }
 }
 @media (max-height: 530px) and (max-width: 699px) {
   .reel-bottom { gap: 2px; }

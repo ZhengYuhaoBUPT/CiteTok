@@ -2,7 +2,40 @@
   "use strict";
 
   const papers = globalThis.CITETOK_PAPERS;
-  const byId = new Map(papers.map(paper => [paper.id, paper]));
+  const i18n = globalThis.CiteTokI18n;
+  const languageKey = "citetok.language.v1";
+  const isLanguage = value => value === "zh" || value === "en";
+  function rememberLanguage(value) {
+    try { localStorage.setItem(languageKey, value); } catch { /* The URL still preserves the choice. */ }
+  }
+  function initialLanguage() {
+    const linked = new URL(location.href).searchParams.get("lang");
+    if (isLanguage(linked)) {
+      rememberLanguage(linked);
+      return linked;
+    }
+    try {
+      const saved = localStorage.getItem(languageKey);
+      if (isLanguage(saved)) return saved;
+    } catch { /* A language can still be chosen without persistent storage. */ }
+    for (const locale of navigator.languages || [navigator.language]) {
+      const code = locale.toLowerCase().split("-")[0];
+      if (isLanguage(code)) return code;
+    }
+    return "zh";
+  }
+  function edition(language) {
+    return new Map(papers.map(paper => {
+      if (language === "en" && paper.en) {
+        const cues = paper.cues.map((cue, i) => ({ ...cue, ...paper.en.cues[i] }));
+        return [paper.id, { ...paper, ...paper.en, cues, film: `media/${paper.id}-en.mp4` }];
+      }
+      return [paper.id, { ...paper, film: `media/${paper.id}.mp4` }];
+    }));
+  }
+  let language = initialLanguage();
+  let byId = edition(language);
+  const t = key => i18n.strings[language][key];
   const feed = document.querySelector("#feed");
   const library = document.querySelector("#library");
   const indexList = document.querySelector("#index-list");
@@ -25,7 +58,6 @@
   const escape = str => String(str).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
   const pad = n => String(n).padStart(2, "0");
   const time = n => Math.floor(n / 60) + ":" + pad(Math.floor(n % 60));
-  const labels = {like:"喜欢", save:"收藏", details:"详情"};
 
   function loadState() {
     try {
@@ -41,6 +73,7 @@
   let current = byId.has(location.hash.slice(1)) ? location.hash.slice(1) : (byId.has(state.last) ? state.last : papers[0].id);
   let continuePlaying = false;
   let toastTimer;
+  const pendingSeeks = new Map();
 
   function notify(message) {
     clearTimeout(toastTimer);
@@ -53,40 +86,78 @@
   }
   function persist() {
     try { localStorage.setItem(storageKey, JSON.stringify(state)); }
-    catch { notify("浏览器无法保存，本次选择会保留到页面关闭。"); }
+    catch { notify(t("storageError")); }
   }
   function sideButton(action) {
     const pressed = action === "details" ? "" : ' aria-pressed="false"';
-    return '<button type="button" data-action="' + action + '" aria-label="' + labels[action] + '"' + pressed + '>' + icon(action) + '<span>' + labels[action] + '</span></button>';
+    return '<button type="button" data-action="' + action + '"' + pressed + '>' + icon(action) + '<span></span></button>';
   }
   function reel(p, i) {
     return `<article class="reel" data-id="${p.id}" aria-label="${escape(p.short)}">
-      <video class="film" playsinline preload="metadata" poster="media/${p.id}.jpg" src="media/${p.id}.mp4" aria-label="${escape(p.short)} 中文短讲"></video>
+      <video class="film" playsinline preload="metadata" poster="media/${p.id}.jpg"></video>
       <div class="shade" aria-hidden="true"></div>
-      <div class="reel-top"><span class="reel-topic">${escape(p.topic)}</span><span class="reel-num">${pad(i + 1)} / ${pad(papers.length)}</span></div>
+      <div class="reel-top"><span class="reel-topic"></span><span class="reel-num">${pad(i + 1)} / ${pad(papers.length)}</span></div>
       <div class="reel-actions">${["like","save","details"].map(sideButton).join("")}</div>
       <div class="reel-bottom">
-        <div class="reel-kicker">${escape(p.short)}</div><h2 class="reel-title">${escape(p.headline)}</h2>
-        <div class="cue-label">${escape(p.cues[0].label)}</div><p class="caption">${escape(p.cues[0].text)}</p>
-        <div class="film-controls"><button type="button" data-action="play" aria-label="播放短讲">${icon("play")}</button>
-        <input type="range" class="progress" min="0" max="100" step="0.1" value="0" aria-label="短讲进度" disabled>
-        <span class="clock">0:00</span><button type="button" data-action="mute" aria-label="静音">${icon("sound")}</button></div>
+        <div class="reel-kicker">${escape(p.short)}</div><h2 class="reel-title"></h2>
+        <div class="cue-label"></div><p class="caption"></p>
+        <div class="film-controls"><button type="button" data-action="play">${icon("play")}</button>
+        <input type="range" class="progress" min="0" max="100" step="0.1" value="0" disabled>
+        <span class="clock">0:00</span><button type="button" data-action="mute">${icon("sound")}</button></div>
       </div></article>`;
   }
   function notes(p) {
     return `<span class="details-topic">${escape(p.topic)}</span><h2>${escape(p.short)}</h2>
       <p class="byline">${escape(p.authors)} · ${escape(p.date)}</p>
-      <h3>论文概要</h3><p>${escape(p.summary)}</p><h3>带着问题读</h3><p>${escape(p.takeaway)}</p>
-      <a class="source" href="${escape(p.source)}" target="_blank" rel="noopener noreferrer" aria-label="查看原论文：${escape(p.title)}（新窗口）">查看原论文 ${icon("external")}</a>`;
+      <h3>${t("overview")}</h3><p>${escape(p.summary)}</p><h3>${t("question")}</h3><p>${escape(p.takeaway)}</p>
+      <a class="source" href="${escape(p.source)}" target="_blank" rel="noopener noreferrer" aria-label="${t("readPaper")} · ${escape(p.title)} (${t("newWindow")})">${t("readPaper")} ${icon("external")}</a>`;
   }
   feed.innerHTML = papers.map(reel).join("");
   const articles = new Map([...feed.querySelectorAll(".reel")].map(el => [el.dataset.id, el]));
   const player = id => articles.get(id).querySelector("video");
-  indexList.innerHTML = papers.map((p,i) => `<button type="button" class="index-item" data-id="${p.id}"><span class="index-num">${pad(i+1)}</span><span class="index-copy"><span class="index-title">${escape(p.short)}</span><span class="index-topic">${escape(p.topic)}</span></span></button>`).join("");
+  function renderEdition() {
+    i18n.applyStatic(language);
+    indexList.innerHTML = Array.from(byId.values(), (p,i) => `<button type="button" class="index-item" data-id="${p.id}"><span class="index-num">${pad(i+1)}</span><span class="index-copy"><span class="index-title">${escape(p.short)}</span><span class="index-topic">${escape(p.topic)}</span></span></button>`).join("");
+    for (const [id, el] of articles) {
+      const p = byId.get(id), video = player(id);
+      el.querySelector(".reel-topic").textContent = p.topic;
+      el.querySelector(".reel-title").textContent = p.headline;
+      el.querySelector(".progress").setAttribute("aria-label", t("progress"));
+      const button = el.querySelector('[data-action="details"]');
+      button.setAttribute("aria-label", t("details"));
+      button.querySelector("span").textContent = t("details");
+      video.setAttribute("aria-label", p.short + " · " + t("talk"));
+      if (video.getAttribute("src") !== p.film) {
+        const position = pendingSeeks.get(id) ?? video.currentTime;
+        if (position > 0) pendingSeeks.set(id, position);
+        video.src = p.film;
+        video.load();
+      }
+      updateReel(id);
+    }
+    details.innerHTML = notes(byId.get(current));
+    if (dialog.open) document.querySelector("#dialog-body").innerHTML = notes(byId.get(current));
+    drawLibrary();
+    updateButtons();
+  }
+  function switchLanguage(next) {
+    const shouldPlay = continuePlaying && view === "feed" && !dialog.open && !document.hidden;
+    language = next;
+    byId = edition(language);
+    const url = new URL(location.href);
+    url.searchParams.set("lang", language);
+    history.replaceState(null, "", url);
+    rememberLanguage(language);
+    clearTimeout(toastTimer);
+    toast.textContent = "";
+    toast.classList.remove("show", "is-visible");
+    renderEdition();
+    if (shouldPlay) play(current);
+  }
 
   function updateReel(id) {
     const el = articles.get(id), p = byId.get(id), video = player(id);
-    const elapsed = video.currentTime || 0;
+    const elapsed = pendingSeeks.get(id) ?? video.currentTime;
     const cue = p.cues.reduce((latest,c) => c.start <= elapsed ? c : latest, p.cues[0]);
     el.querySelector(".cue-label").textContent = cue.label;
     el.querySelector(".caption").textContent = cue.text;
@@ -100,7 +171,7 @@
     range.style.setProperty("--progress", (known ? elapsed / duration * 100 : 0) + "%");
     el.querySelector(".clock").textContent = known ? time(elapsed) + " / " + time(duration) : time(elapsed);
     const playButton = el.querySelector('[data-action="play"]');
-    const playLabel = video.ended ? "重新播放" : video.paused ? "播放短讲" : "暂停";
+    const playLabel = t(video.ended ? "replay" : video.paused ? "play" : "pause");
     if (playButton.getAttribute("aria-label") !== playLabel) {
       playButton.setAttribute("aria-label", playLabel);
       playButton.innerHTML = icon(video.paused || video.ended ? "play" : "pause");
@@ -114,11 +185,11 @@
         const b = el.querySelector('[data-action="' + action + '"]');
         b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", String(on));
-        b.setAttribute("aria-label", (on ? "取消" : "") + labels[action]);
-        b.querySelector("span").textContent = (on ? "已" : "") + labels[action];
+        b.setAttribute("aria-label", t(on ? (action === "like" ? "unlike" : "unsave") : action));
+        b.querySelector("span").textContent = t(on ? key : action);
       }
       const b = el.querySelector('[data-action="mute"]');
-      b.setAttribute("aria-label", state.muted ? "开启声音" : "静音");
+      b.setAttribute("aria-label", t(state.muted ? "unmute" : "mute"));
       b.innerHTML = icon(state.muted ? "muted" : "sound");
       player(id).muted = state.muted;
     }
@@ -136,11 +207,10 @@
   function drawLibrary() {
     if (view === "feed") return;
     const ids = state[view];
-    const noun = view === "liked" ? "喜欢" : "收藏";
     library.innerHTML = ids.length ? ids.map(id => {
       const p = byId.get(id);
       return `<button type="button" class="library-card" data-id="${id}"><img src="media/${id}.jpg" loading="lazy" alt=""><span class="card-info"><small>${escape(p.topic)}</small><strong>${escape(p.headline)}</strong><span>${escape(p.short)}</span></span>${icon("arrow")}</button>`;
-    }).join("") : `<div class="empty">${icon(view === "liked" ? "like" : "save")}<h2>还没有${noun}的论文</h2><p>在短讲旁点「${noun}」，就能在这里找到它。</p><button type="button" data-view="feed">去看短讲</button></div>`;
+    }).join("") : `<div class="empty">${icon(view === "liked" ? "like" : "save")}<h2>${t(view === "liked" ? "emptyLiked" : "emptySaved")}</h2><p>${t(view === "liked" ? "hintLiked" : "hintSaved")}</p><button type="button" data-view="feed">${t("discover")}</button></div>`;
   }
   function play(id) {
     const v = player(id);
@@ -148,7 +218,7 @@
     v.play().catch(err => {
       if (id !== current || err.name === "AbortError") return;
       continuePlaying = false;
-      notify(err.name === "NotAllowedError" ? "点播放按钮，开始这篇短讲。" : "视频暂时无法播放，请检查网络后再试。");
+      notify(t(err.name === "NotAllowedError" ? "tapPlay" : "mediaError"));
     });
   }
   function setCurrent(id, scroll, auto = continuePlaying) {
@@ -202,6 +272,7 @@
       return;
     }
     if (b.hasAttribute("data-close")) { dialog.close(); return; }
+    if (b.id === "language-switch") { switchLanguage(language === "zh" ? "en" : "zh"); return; }
     if (b.dataset.view) { changeView(b.dataset.view); return; }
     if (b.dataset.nav) { move(b.dataset.nav === "next" ? 1 : -1); return; }
     if (b.dataset.id && byId.has(b.dataset.id)) {
@@ -229,13 +300,19 @@
       const key = action === "like" ? "liked" : "saved";
       const added = !state[key].includes(id);
       state[key] = added ? [id,...state[key]] : state[key].filter(value => value !== id);
-      notify((added ? "已" : "已取消") + labels[action]);
+      notify(t(action === "like" ? (added ? "addedLike" : "removedLike") : (added ? "addedSave" : "removedSave")));
       persist(); updateButtons();
     }
   });
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
   for (const [id,el] of articles) {
     const v = player(id);
+    v.addEventListener("loadedmetadata", () => {
+      if (!pendingSeeks.has(id)) return;
+      const position = pendingSeeks.get(id);
+      pendingSeeks.delete(id);
+      v.currentTime = Math.min(position, v.duration);
+    });
     for (const type of ["timeupdate","loadedmetadata","play","pause","ended","durationchange","seeked"]) {
       v.addEventListener(type, () => updateReel(id));
     }
@@ -279,5 +356,6 @@
   window.addEventListener("storage", event => {
     if (event.key === storageKey || !event.key) { state = loadState(); updateButtons(); drawLibrary(); }
   });
+  renderEdition();
   changeView("feed",current);
 })();
