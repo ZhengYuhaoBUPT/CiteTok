@@ -1,3 +1,5 @@
+import { createPager } from './paging.js';
+
 const labels = {
   zh: {
     feed: '论文图文', read: '阅读文章', next: '下一篇', like: '点赞', liked: '已点赞',
@@ -220,8 +222,10 @@ export function renderFeed(container, {
   let startAfter = 0;
   let speed = 12;
   let latestMarks = marks;
-  let drag = null;
-  let suppressTapUntil = 0;
+  const pager = createPager(feed, {
+    count:() => posts.length, activeIndex:() => active,
+    onMove:() => cancelAnimationFrame(animation), onLand:activate, motion, signal,
+  });
   function activeCopy() { return posts[active]?.querySelector('.post-copy'); }
   function atEnd(copy) { return copy.scrollTop >= copy.scrollHeight - copy.clientHeight - 1; }
   function wantsPlay() { return playbackChoice ?? !motion.matches; }
@@ -264,14 +268,14 @@ export function renderFeed(container, {
     traveled = 0;
     const copy = activeCopy();
     showAutoState();
-    if (!copy || !wantsPlay() || atEnd(copy) || document.hidden || document.querySelector('dialog[open]')) return;
+    if (!copy || pager.moving || !wantsPlay() || atEnd(copy) || document.hidden || document.querySelector('dialog[open]')) return;
     speed = readingSpeed(copy);
     startAfter = performance.now() + leadIn;
     animation = requestAnimationFrame(advance);
   }
   function advance(time) {
     const copy = activeCopy();
-    if (!copy || !wantsPlay() || document.hidden || document.querySelector('dialog[open]')) return;
+    if (!copy || pager.moving || !wantsPlay() || document.hidden || document.querySelector('dialog[open]')) return;
     if (time >= startAfter) {
       const elapsed = lastFrame ? Math.min(80, time - lastFrame) : 0;
       lastFrame = time;
@@ -315,18 +319,13 @@ export function renderFeed(container, {
     restartPlayback();
   }, {signal});
 
-  function nearestCard() {
-    if (!items.length) return -1;
-    const height = posts[0].getBoundingClientRect().height;
-    if (!height) return Math.max(0, active);
-    return Math.max(0, Math.min(posts.length - 1, Math.round(feed.scrollTop / height)));
-  }
   function position() {
-    const i = nearestCard();
+    const i = active;
     return i < 0 ? null : {id:items[i].id, offset:posts[i].querySelector('.post-copy').scrollTop};
   }
   function activate(index) {
-    if (active !== index && posts[active]) {
+    const changed = active !== index;
+    if (changed && posts[active]) {
       if (posts[active].contains(document.activeElement)) feed.focus({preventScroll:true});
       posts[active].inert = true;
       posts[active].removeAttribute('data-active');
@@ -336,13 +335,13 @@ export function renderFeed(container, {
       posts[index].inert = false;
       posts[index].dataset.active = 'true';
     }
-    restartPlayback(750);
-    onActive?.(items[active]?.id ?? null, active, items.length);
+    restartPlayback(changed ? 450 : 150);
+    if (changed || index < 0) onActive?.(items[active]?.id ?? null, active, items.length);
   }
   function syncPosition() {
     syncFrame = 0;
-    if (drag?.moving) return;
-    const index = nearestCard();
+    if (pager.moving) return;
+    const index = pager.nearest();
     if (index !== active) activate(index);
   }
   function scheduleSync() {
@@ -351,10 +350,9 @@ export function renderFeed(container, {
   function goTo(id, offset) {
     const index = items.findIndex(p => p.id === id);
     if (index < 0) return;
-    feed.scrollTo({top: posts[index].offsetTop - posts[0].offsetTop, behavior:'instant'});
     const copy = posts[index].querySelector('.post-copy');
     if (Number.isFinite(offset)) copy.scrollTop = Math.max(0, offset);
-    activate(index);
+    pager.align(index);
   }
   function updateMarks(next = {}) {
     latestMarks = next;
@@ -368,90 +366,20 @@ export function renderFeed(container, {
     }
   }
 
-  function step(direction) {
-    const delta = direction === 'next' ? 1 : direction === 'prev' ? -1 : direction;
-    const next = nearestCard() + delta;
-    if (Math.abs(delta) === 1 && items[next]) goTo(items[next].id);
-  }
-
-  // Scroll snap alone can return a deliberate short swipe to the original
-  // paper. Track its starting card so each vertical gesture turns one page.
-  function finishDrag(cancelled) {
-    if (!drag) return;
-    const {moving, distance, index} = drag;
-    drag = null;
-    if (!moving) return;
-    feed.style.scrollSnapType = '';
-    suppressTapUntil = performance.now() + 350;
-    const threshold = Math.min(48, feed.clientHeight * .09);
-    const change = !cancelled && Math.abs(distance) >= threshold ? Math.sign(distance) : 0;
-    const target = Math.max(0, Math.min(items.length - 1, index + change));
-    const top = posts[target].offsetTop - posts[0].offsetTop;
-    feed.scrollTo({top, behavior:motion.matches ? 'instant' : 'smooth'});
-    scheduleSync();
-  }
-  feed.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1) { finishDrag(true); return; }
-    if (!posts.length) return;
-    suppressTapUntil = 0;
-    const finger = e.touches[0];
-    drag = {x:finger.clientX, y:finger.clientY, index:nearestCard(), top:feed.scrollTop, distance:0, moving:false};
-  }, {signal, passive:true});
-  feed.addEventListener('touchmove', e => {
-    if (!drag || e.touches.length !== 1) return;
-    const finger = e.touches[0];
-    const dy = drag.y - finger.clientY;
-    if (!drag.moving) {
-      if (Math.abs(dy) < 6) return;
-      if (Math.abs(dy) < Math.abs(drag.x - finger.clientX)) { drag = null; return; }
-      drag.moving = true;
-      feed.style.scrollSnapType = 'none';
-    }
-    if (e.cancelable) e.preventDefault();
-    drag.distance = dy;
-    feed.scrollTop = drag.top + dy;
-  }, {signal, passive:false});
-  feed.addEventListener('touchend', e => {
-    if (drag?.moving && e.changedTouches.length) drag.distance = drag.y - e.changedTouches[0].clientY;
-    finishDrag(false);
-  }, {signal, passive:true});
-  feed.addEventListener('touchcancel', () => finishDrag(true), {signal, passive:true});
-  feed.addEventListener('click', e => {
-    if (performance.now() < suppressTapUntil && e.detail) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }
-  }, {signal, capture:true});
-
-  let wheelAt = -Infinity, wheelTotal = 0, wheelTurned = false, wheelDirection = 0;
-  feed.addEventListener('wheel', e => {
-    if (e.ctrlKey || !e.deltaY || Math.abs(e.deltaY) < Math.abs(e.deltaX) || !posts.length) return;
-    if (e.cancelable) e.preventDefault();
-    const now = performance.now(), direction = Math.sign(e.deltaY);
-    if (now - wheelAt > 180 || direction !== wheelDirection) {
-      wheelTotal = 0;
-      wheelTurned = false;
-    }
-    wheelAt = now;
-    wheelDirection = direction;
-    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? feed.clientHeight : 1;
-    wheelTotal += Math.abs(e.deltaY) * unit;
-    if (!wheelTurned && wheelTotal >= 38) {
-      step(direction);
-      wheelTurned = true;
-    }
-  }, {signal, passive:false});
   feed.addEventListener('click', event => {
     const btn = event.target.closest('button');
     if (btn?.dataset.analyze) onAnalyze?.(btn.dataset.analyze);
-    else if (btn?.dataset.nextFrom) step('next');
+    else if (btn?.dataset.nextFrom) pager.step('next');
     else if (event.target.closest('.post-copy') && !event.target.closest('a,button,summary,details,input,select,textarea')
         && !window.getSelection()?.toString()) togglePlayback();
   }, {signal});
   feed.addEventListener('scroll', scheduleSync, {passive:true, signal});
+  let previousHeight = feed.clientHeight;
   const resize = new ResizeObserver(() => {
-    if (active >= 0) feed.scrollTo({top:posts[active].offsetTop - posts[0].offsetTop, behavior:'instant'});
-    restartPlayback(400);
+    if (previousHeight !== feed.clientHeight) {
+      previousHeight = feed.clientHeight;
+      pager.realign();
+    } else if (!pager.moving) restartPlayback(400);
   });
   resize.observe(feed);
   for (const slide of posts) slide.inert = true;
@@ -464,12 +392,12 @@ export function renderFeed(container, {
 
   return {
     get currentId() { return items[active]?.id ?? null; },
-    goTo, step, updateMarks, position,
+    goTo, step:pager.step, updateMarks, position,
     scrollByKey(key) {
       if (key === ' ') { togglePlayback(); return true; }
       const delta = {ArrowDown:1, ArrowUp:-1, PageDown:1, PageUp:-1}[key];
       if (!delta) return false;
-      step(delta);
+      pager.step(delta);
       return true;
     },
     replacePaper(paper) {

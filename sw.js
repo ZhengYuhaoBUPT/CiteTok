@@ -1,11 +1,11 @@
 // Activate a new edition only after every file needed for offline reading is ready.
-const RELEASE = "paper-player-7";
+const RELEASE = "paper-player-8";
 const ROOT = new URL(self.registration.scope);
 const PREFIX = "citetok-shell:" + encodeURIComponent(ROOT.pathname) + ":";
 const CACHE = PREFIX + RELEASE;
 const SHELL = [
   "index.html", "manifest.webmanifest", "open.html", "src/open.js", "src/edition.js",
-  "src/app.js", "src/feed.js", "src/artwork.js", "src/deepseek.js", "src/offline.js",
+  "src/app.js", "src/feed.js", "src/paging.js", "src/artwork.js", "src/deepseek.js", "src/offline.js",
   "src/discovery.js", "src/guide-cache.js", "src/reading-settings.js",
   "assets/styles/reader.css", "assets/styles/feed.css", "assets/styles/composer.css",
   "assets/icons/icon.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/apple-180.png",
