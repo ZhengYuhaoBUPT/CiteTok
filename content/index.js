@@ -1,3 +1,4 @@
+import pillm from './papers/pillm.js';
 import infra from './papers/infra.js';
 import kimi from './papers/kimi.js';
 import avalon from './papers/avalon.js';
@@ -9,4 +10,4 @@ import reflexion from './papers/reflexion.js';
 import specDecoding from './papers/spec-decoding.js';
 import adaptiveSpec from './papers/adaptive-spec.js';
 
-export const ARTICLES = [infra, kimi, avalon, mcpp, searchR1, lats, react, reflexion, specDecoding, adaptiveSpec];
+export const ARTICLES = [pillm, infra, kimi, avalon, mcpp, searchR1, lats, react, reflexion, specDecoding, adaptiveSpec];

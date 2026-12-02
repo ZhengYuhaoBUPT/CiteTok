@@ -8,16 +8,17 @@
 
 ## 先挑一篇读
 
-CiteTok 内置 10 篇中英双语导读。每篇从一个具体问题讲起，读到图、表或公式，点小节末尾的页码就能核对原论文。第一次打开就能读，DeepSeek 按需配置。
+CiteTok 内置 11 篇中英双语导读。每篇从一个具体问题讲起，读到图、表或公式，点小节末尾的页码就能核对原论文。第一次打开就能读，DeepSeek 按需配置。
 
 | 如果你好奇…… | 从这里开始 |
 | --- | --- |
+| 进来的请求数一样，为什么需要的 GPU 数会变？ | [PiLLM · EuroSys 2026](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh#/read/pillm) |
 | 团队只拿到一个分数，负责查错的 Agent 怎么学会复核？ | [Avalon-M1 · 多智能体强化学习](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh#/read/avalon) |
 | 为什么草稿模型猜得更准，翻译反而更慢？ | [Speculative Decoding · ICML 2023](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh#/read/spec-decoding) |
 
 **单手阅读。** 一屏显示一篇，文字会缓缓向上滚动。轻点正文可暂停，拖底部进度条可回看，上下滑动可换篇。点「阅读文章」能按目录跳读。开启系统的「减少动态效果」后，文字默认暂停。
 
-**想再读深一点？** 前四篇已有编辑写好的长导读。后六篇从简读开始，在「阅读文章」里点「生成长版」，就能用自己的 DeepSeek Key 边生成边读。讲解依据本篇的简读和带页码的原文笔记。完整长版会按论文和语言存到当前浏览器，下次离线也能打开；喜欢或收藏一篇内置论文都不会触发长版生成。[试读 Search-R1](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh#/read/search-r1)
+**想再读深一点？** 前五篇已有编辑写好的长导读。后六篇从简读开始，在「阅读文章」里点「生成长版」，就能用自己的 DeepSeek Key 边生成边读。讲解依据本篇的简读和带页码的原文笔记。完整长版会按论文和语言存到当前浏览器，下次离线也能打开；喜欢或收藏一篇内置论文都不会触发长版生成。[试读 Search-R1](https://zhengyuhaobupt.github.io/CiteTok/open.html?lang=zh#/read/search-r1)
 
 **留给下次。** 点书签收藏，点心形标记喜欢。手机左上角的 CiteTok 图标可以打开书架、切换语言或添加自己的论文。顶部搜索支持论文名、作者、会议和主题。
 

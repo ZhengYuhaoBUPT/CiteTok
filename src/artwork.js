@@ -1,5 +1,6 @@
 // Editorial cover illustrations, drawn on-device at the display's pixel density.
 const palettes = {
+  pillm: ['#dcece7', '#cfe5df', '#225952', '#679388', '#abc9be'],
   infra: ['#234ae2', '#365bea', '#d6e5ff', '#9bb8ff', '#102fbb'],
   kimi: ['#e7f0c7', '#dde9b8', '#1f513e', '#5b8051', '#bdd99c'],
   avalon: ['#ffdfcb', '#f4cfb8', '#733f32', '#a57250', '#ebb99d'],
@@ -42,7 +43,7 @@ function paint(canvas) {
     stroke([b,c,pt(x+w,y,z-depth),pt(x+w,y+h,z-depth)],ink,1.15,mid,true);
     plane(x,y,z,w,h,top);
   }
-  if (kind === 'infra') {
+  if (kind === 'infra' || kind === 'pillm') {
     // A chip package on the signal plane. Offset traces and vias follow the same projection.
     for(let i=0;i<14;i++) {
       const p=-65+i*10;
@@ -95,7 +96,7 @@ function paint(canvas) {
     for(let i=0;i<5;i++) stroke([pt(-25,-41+i*13,27),pt(33,-41+i*13,27)],ink,2);
   }
   if (small) return;
-  const word=({infra:'GPU QUEUE',kimi:'PARALLEL BRANCHES',avalon:'SHARED POLICY',mcpp:'TIME × BUDGET',local:'SOURCE NOTES'})[kind] || 'SOURCE NOTES';
+  const word=({pillm:'GPU CAPACITY',infra:'GPU QUEUE',kimi:'PARALLEL BRANCHES',avalon:'SHARED POLICY',mcpp:'TIME × BUDGET',local:'SOURCE NOTES'})[kind] || 'SOURCE NOTES';
   g.font='600 12px ui-monospace, monospace';
   const labelW=g.measureText(word).width;
   g.fillStyle=bg; g.fillRect(-rx+13,ry-32,labelW+14,21);

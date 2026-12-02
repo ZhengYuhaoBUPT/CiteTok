@@ -1,5 +1,5 @@
 // Activate a new edition only after every file needed for offline reading is ready.
-const RELEASE = "long-read-1";
+const RELEASE = "pillm-1";
 const ROOT = new URL(self.registration.scope);
 const PREFIX = "citetok-shell:" + encodeURIComponent(ROOT.pathname) + ":";
 const CACHE = PREFIX + RELEASE;
@@ -10,7 +10,7 @@ const SHELL = [
   "src/long-read.js", "src/long-read-stream.js", "assets/styles/long-read.css",
   "assets/styles/reader.css", "assets/styles/feed.css", "assets/styles/composer.css", "assets/styles/paper-chat.css",
   "assets/icons/icon.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/apple-180.png",
-  "content/index.js", "content/papers/infra.js", "content/papers/kimi.js",
+  "content/index.js", "content/papers/pillm.js", "content/papers/infra.js", "content/papers/kimi.js",
   "content/papers/avalon.js", "content/papers/mcpp.js",
   "content/papers/search-r1.js", "content/papers/lats.js", "content/papers/react.js",
   "content/papers/reflexion.js", "content/papers/spec-decoding.js", "content/papers/adaptive-spec.js",
